@@ -9,6 +9,20 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-18 — Moodle XML reader/writer (branch `moodle-xml`)
+
+Done:
+- `quizbridge.moodle_xml`: `read_moodle_xml()` / `write_moodle_xml()`; CLI extension `.xml`.
+- Native mapping: idnumber ↔ id, name ↔ title, defaultgrade ↔ points (1 = default, not stored), tags, usecase, shuffleanswers (choice questions only), correct/incorrect/general feedback, graderinfo, matching distractors as empty subquestions. Free `metadata`, non-default choice ids and bank title/language go in `<!-- quizbridge {...} -->` comments ("--" escaped).
+- Lossless round trip, stable output, GIFT → XML → JSON equals the sample; Moodle-export-style fixture with HTML text, categories and partial credit.
+- 25 tests pass.
+
+Known gaps:
+- Not yet imported into a live Moodle.
+- Unsupported Moodle types (cloze, calculated, ddwtos, description, ...) raise `MoodleXMLError`.
+- Short-answer answers with partial credit are read as fully correct; partially correct multiple-choice weights become plain correct/incorrect.
+- HTML question text is stored as-is (Markdown allows inline HTML).
+
 ## 2026-12-18 — GIFT reader/writer (branch `gift-format`)
 
 Done:
@@ -39,6 +53,6 @@ Open:
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:
-1. Moodle XML reader + writer; import test on a real Moodle.
-2. Markdown (text2qti-compatible) reader + writer.
-3. Canvas QTI 1.2 writer; import test on a real Canvas.
+1. Markdown (text2qti-compatible) reader + writer.
+2. Canvas QTI 1.2 writer; import test on a real Canvas.
+3. Live import test of GIFT and Moodle XML on a real Moodle.

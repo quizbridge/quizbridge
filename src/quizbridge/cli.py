@@ -4,10 +4,11 @@ import sys
 from pathlib import Path
 
 from quizbridge.gift import GiftError, read_gift, write_gift
+from quizbridge.moodle_xml import MoodleXMLError, read_moodle_xml, write_moodle_xml
 from quizbridge.validate import validate_bank
 
-READERS = {".json": json.loads, ".gift": read_gift}
-WRITERS = {".json": lambda b: json.dumps(b, ensure_ascii=False, indent=2) + "\n", ".gift": write_gift}
+READERS = {".json": json.loads, ".gift": read_gift, ".xml": read_moodle_xml}
+WRITERS = {".json": lambda b: json.dumps(b, ensure_ascii=False, indent=2) + "\n", ".gift": write_gift, ".xml": write_moodle_xml}
 
 
 def _validate(files):
@@ -35,7 +36,7 @@ def _convert(src, dst):
         return 1
     try:
         bank = read(src.read_text("utf-8"))
-    except (OSError, json.JSONDecodeError, GiftError) as e:
+    except (OSError, json.JSONDecodeError, GiftError, MoodleXMLError) as e:
         print(f"{src}: {e}", file=sys.stderr)
         return 1
     errors = validate_bank(bank)
@@ -53,7 +54,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     val = sub.add_parser("validate", help="check question bank JSON files against the schema")
     val.add_argument("files", nargs="+")
-    conv = sub.add_parser("convert", help="convert between formats, chosen by file extension (.json, .gift)")
+    conv = sub.add_parser("convert", help="convert between formats, chosen by file extension (.json, .gift, .xml = Moodle XML)")
     conv.add_argument("src")
     conv.add_argument("dst")
     args = parser.parse_args(argv)
