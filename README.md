@@ -2,7 +2,7 @@
 
 Move quiz question banks between learning management systems without losing questions, and check them before you import.
 
-> Status: early development. Done: common schema, validator, GIFT reader/writer. Next: Moodle XML — see [docs/PROGRESS.md](docs/PROGRESS.md).
+> Status: early development. Done: common schema, validator, GIFT and Moodle XML readers/writers. Next: Markdown (text2qti-compatible) — see [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
 
@@ -28,9 +28,10 @@ pip install -e .
 quizbridge validate examples/sample-bank.json
 quizbridge convert examples/sample-bank.json bank.gift   # JSON -> GIFT
 quizbridge convert bank.gift bank.json                   # GIFT -> JSON
+quizbridge convert bank.gift bank.xml                    # GIFT -> Moodle XML
 ```
 
-GIFT has no syntax for question ids, points, tags and a few other fields. quizbridge keeps them in a `// @quizbridge {...}` comment line (Moodle ignores comments), so a quizbridge → GIFT → quizbridge round trip loses nothing. Not yet tested on a live Moodle import; the GIFT "missing word" format (answer block in the middle of the text) is not supported yet.
+Moodle XML stores ids, points, tags, case sensitivity and grader info natively. GIFT has no syntax for question ids, points, tags and a few other fields. quizbridge keeps them in a `// @quizbridge {...}` comment line (Moodle ignores comments), so a quizbridge → GIFT → quizbridge round trip loses nothing. Neither format has been tested on a live Moodle import yet; the GIFT "missing word" format (answer block in the middle of the text) is not supported yet.
 
 ```python
 from quizbridge import validate_bank

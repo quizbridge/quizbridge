@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written in the style of a Moodle question bank export; no quizbridge metadata. -->
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/Science</text></category>
+  </question>
+
+  <question type="multichoice">
+    <name><text>Capital of Australia</text></name>
+    <questiontext format="html"><text><![CDATA[<p>What is the capital of <b>Australia</b>?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <correctfeedback format="html"><text>Well done.</text></correctfeedback>
+    <partiallycorrectfeedback format="html"><text></text></partiallycorrectfeedback>
+    <incorrectfeedback format="html"><text></text></incorrectfeedback>
+    <answer fraction="100" format="html"><text>Canberra</text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text>Sydney</text><feedback format="html"><text>Largest city, not the capital.</text></feedback></answer>
+    <answer fraction="0" format="html"><text>Melbourne</text><feedback format="html"><text></text></feedback></answer>
+    <tags><tag><text>geography</text></tag></tags>
+  </question>
+
+  <question type="multichoice">
+    <name><text>Primes</text></name>
+    <questiontext format="html"><text>Select all prime numbers.</text></questiontext>
+    <defaultgrade>2.0000000</defaultgrade>
+    <idnumber>primes-01</idnumber>
+    <single>false</single>
+    <shuffleanswers>false</shuffleanswers>
+    <answer fraction="50" format="html"><text>2</text></answer>
+    <answer fraction="50" format="html"><text>3</text></answer>
+    <answer fraction="-100" format="html"><text>9</text></answer>
+  </question>
+
+  <question type="truefalse">
+    <name><text>Sun</text></name>
+    <questiontext format="html"><text>The Sun orbits the Earth.</text></questiontext>
+    <defaultgrade>1.0000000</defaultgrade>
+    <answer fraction="0" format="moodle_auto_format"><text>true</text><feedback format="html"><text>No, the Earth orbits the Sun.</text></feedback></answer>
+    <answer fraction="100" format="moodle_auto_format"><text>false</text><feedback format="html"><text>Correct.</text></feedback></answer>
+  </question>
+
+  <question type="shortanswer">
+    <name><text>Gold</text></name>
+    <questiontext format="html"><text>Chemical symbol for gold?</text></questiontext>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format"><text>Au</text></answer>
+    <answer fraction="50" format="moodle_auto_format"><text>Gold</text></answer>
+  </question>
+
+  <question type="numerical">
+    <name><text>Gravity</text></name>
+    <questiontext format="html"><text>g in m/s²?</text></questiontext>
+    <answer fraction="100" format="moodle_auto_format"><text>9.81</text><tolerance>0.05</tolerance></answer>
+  </question>
+
+  <question type="matching">
+    <name><text>Capitals</text></name>
+    <questiontext format="html"><text>Match countries and capitals.</text></questiontext>
+    <defaultgrade>3.0000000</defaultgrade>
+    <shuffleanswers>true</shuffleanswers>
+    <subquestion format="html"><text>France</text><answer><text>Paris</text></answer></subquestion>
+    <subquestion format="html"><text>Japan</text><answer><text>Tokyo</text></answer></subquestion>
+    <subquestion format="html"><text></text><answer><text>Lagos</text></answer></subquestion>
+  </question>
+
+  <question type="essay">
+    <name><text>Spacing</text></name>
+    <questiontext format="html"><text>Explain why spaced practice helps memory.</text></questiontext>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html"><text>Mention retrieval effort.</text></graderinfo>
+  </question>
+</quiz>
