@@ -1,2 +1,38 @@
-# maintainer
-depo maintainer
+# quizbridge
+
+Move quiz question banks between learning management systems without losing questions, and check them before you import.
+
+> Status: early development (v0.0.1). Only the common schema and validator exist so far. Format converters are next — see [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Why
+
+Every LMS speaks a slightly different quiz format: Canvas QTI 1.2, QTI 2.1/3.0, Moodle XML, GIFT, Markdown-based text formats, and the JSON that AI tools produce. Most existing converters handle one direction for one LMS. quizbridge reads every format into **one open, validated schema** and writes any format back out — the pandoc model, for assessments.
+
+Planned:
+
+- Readers and writers: Markdown (text2qti-compatible), Moodle XML, GIFT, Canvas QTI 1.2, QTI 2.1 / 3.0
+- Round-trip tests for every format, plus import checks against real LMS instances
+- A JSON Schema that language models can target directly
+- Item analysis from LMS result exports (difficulty, discrimination, distractor analysis, reliability)
+
+## Question types
+
+`single_choice`, `multiple_choice`, `true_false`, `short_answer`, `numerical`, `matching`, `essay`
+
+The schema is in [`src/quizbridge/schema/question-bank.schema.json`](src/quizbridge/schema/question-bank.schema.json); a 20-question example covering every type is in [`examples/sample-bank.json`](examples/sample-bank.json).
+
+## Usage
+
+```bash
+pip install -e .
+quizbridge validate examples/sample-bank.json
+```
+
+```python
+from quizbridge import validate_bank
+errors = validate_bank(bank_dict)   # [] when valid
+```
+
+## License
+
+MIT. Example questions in this repository are written for the project; do not add question banks you do not have the rights to share.
