@@ -2,7 +2,7 @@
 
 Move quiz question banks between learning management systems without losing questions, and check them before you import.
 
-> Status: early development. Done: common schema, validator, GIFT and Moodle XML readers/writers. Next: Markdown (text2qti-compatible) — see [docs/PROGRESS.md](docs/PROGRESS.md).
+> Status: early development. Done: common schema, validator, GIFT, Moodle XML and text2qti-compatible Markdown readers/writers. Next: Canvas QTI 1.2 — see [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
 
@@ -29,9 +29,10 @@ quizbridge validate examples/sample-bank.json
 quizbridge convert examples/sample-bank.json bank.gift   # JSON -> GIFT
 quizbridge convert bank.gift bank.json                   # GIFT -> JSON
 quizbridge convert bank.gift bank.xml                    # GIFT -> Moodle XML
+quizbridge convert bank.xml bank.md                      # Moodle XML -> text2qti Markdown
 ```
 
-Moodle XML stores ids, points, tags, case sensitivity and grader info natively. GIFT has no syntax for question ids, points, tags and a few other fields. quizbridge keeps them in a `// @quizbridge {...}` comment line (Moodle ignores comments), so a quizbridge → GIFT → quizbridge round trip loses nothing. Neither format has been tested on a live Moodle import yet; the GIFT "missing word" format (answer block in the middle of the text) is not supported yet.
+Moodle XML stores ids, points, tags, case sensitivity and grader info natively. GIFT has no syntax for question ids, points, tags and a few other fields. quizbridge keeps them in a `// @quizbridge {...}` comment line (Moodle ignores comments), so a quizbridge → GIFT → quizbridge round trip loses nothing. The Markdown format follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`. None of the formats has been tested on a live LMS import yet; the GIFT "missing word" format (answer block in the middle of the text) is not supported yet.
 
 ```python
 from quizbridge import validate_bank
