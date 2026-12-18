@@ -9,6 +9,19 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-18 — GIFT reader/writer (branch `gift-format`)
+
+Done:
+- `quizbridge.gift`: `read_gift()` / `write_gift()`; CLI `quizbridge convert SRC DST` (by extension: .json, .gift).
+- Lossless round trip via `// @quizbridge {...}` meta comments; writer output is stable (write → read → write is identical).
+- Reads Moodle-style GIFT without meta: titles, `$CATEGORY` lines, per-answer and general feedback, `%weight%` partial credit, T/F feedback, numerical tolerance, matching, essay, escapes.
+- 16 tests pass.
+
+Known gaps:
+- Not yet imported into a live Moodle (needs the owner's sign-in or a sandbox).
+- Multiple-choice weights use 100/k and -100/(n-k); confirm Moodle accepts e.g. 33.33333.
+- Missing-word format and numeric ranges (`{#1..5}`, multiple numeric answers) raise `GiftError`.
+
 ## 2026-12-18 — repository moved
 
 - Owner renamed the account and repository: the project now lives at `quizbridge/quizbridge`. Old URLs redirect. Updated `project.urls` and the schema `$id`.
@@ -26,7 +39,6 @@ Open:
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:
-1. GIFT reader + writer with round-trip tests (simplest text format).
-2. Moodle XML reader + writer; import test on a real Moodle.
-3. Markdown (text2qti-compatible) reader + writer.
-4. Canvas QTI 1.2 writer; import test on a real Canvas.
+1. Moodle XML reader + writer; import test on a real Moodle.
+2. Markdown (text2qti-compatible) reader + writer.
+3. Canvas QTI 1.2 writer; import test on a real Canvas.

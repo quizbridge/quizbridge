@@ -1,0 +1,29 @@
+// Hand-written in the style of a Moodle export: no quizbridge metadata.
+$CATEGORY: $course$/Science
+
+::Capital of Australia::What is the capital of Australia?{
+  =Canberra
+  ~Sydney#Largest city, not the capital.
+  ~Melbourne
+  ####Canberra has been the capital since 1913.
+}
+
+::Primes::Select all prime numbers. {~%50%2 ~%50%3 ~%-100%9}
+
+::Sun::The Sun orbits the Earth.{F#No, the Earth orbits the Sun.#Correct.}
+
+Gold's chemical symbol? {=Au =AU}
+
+::Root::What is \\sqrt\{144\}? {#12}
+
+::Gravity::g in m/s²? {#9.81:0.05}
+
+::Capitals::Match countries and capitals. {
+  =France -> Paris
+  =Japan -> Tokyo
+  =Kenya -> Nairobi
+}
+
+::Essay::Explain why spaced practice helps memory.{}
+
+::Escapes::Which symbol means "approximately equal" \: \~ or \=?{=\~ ~\=}
