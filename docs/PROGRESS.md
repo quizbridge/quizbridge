@@ -55,3 +55,4 @@ Open:
 Next:
 1. Markdown (text2qti-compatible) reader + writer.
 2. Canvas QTI 1.2 writer; import test on a real Canvas.
+3. Live import test of GIFT and Moodle XML on a real Moodle.
