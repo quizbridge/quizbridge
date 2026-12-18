@@ -1,19 +1,18 @@
 import argparse
 import json
 import sys
+from pathlib import Path
 
+from quizbridge.gift import GiftError, read_gift, write_gift
 from quizbridge.validate import validate_bank
 
+READERS = {".json": json.loads, ".gift": read_gift}
+WRITERS = {".json": lambda b: json.dumps(b, ensure_ascii=False, indent=2) + "\n", ".gift": write_gift}
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(prog="quizbridge")
-    sub = parser.add_subparsers(dest="command", required=True)
-    val = sub.add_parser("validate", help="check question bank JSON files against the schema")
-    val.add_argument("files", nargs="+")
-    args = parser.parse_args(argv)
 
+def _validate(files):
     failed = False
-    for path in args.files:
+    for path in files:
         try:
             with open(path, encoding="utf-8") as f:
                 errors = validate_bank(json.load(f))
@@ -26,6 +25,41 @@ def main(argv=None):
         else:
             print(f"{path}: ok")
     return 1 if failed else 0
+
+
+def _convert(src, dst):
+    src, dst = Path(src), Path(dst)
+    read, write = READERS.get(src.suffix.lower()), WRITERS.get(dst.suffix.lower())
+    if not read or not write:
+        print(f"supported extensions: {', '.join(READERS)}", file=sys.stderr)
+        return 1
+    try:
+        bank = read(src.read_text("utf-8"))
+    except (OSError, json.JSONDecodeError, GiftError) as e:
+        print(f"{src}: {e}", file=sys.stderr)
+        return 1
+    errors = validate_bank(bank)
+    if errors:
+        for msg in errors:
+            print(f"{src}: {msg}", file=sys.stderr)
+        return 1
+    dst.write_text(write(bank), "utf-8")
+    print(f"{src} -> {dst}: {len(bank['questions'])} questions")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="quizbridge")
+    sub = parser.add_subparsers(dest="command", required=True)
+    val = sub.add_parser("validate", help="check question bank JSON files against the schema")
+    val.add_argument("files", nargs="+")
+    conv = sub.add_parser("convert", help="convert between formats, chosen by file extension (.json, .gift)")
+    conv.add_argument("src")
+    conv.add_argument("dst")
+    args = parser.parse_args(argv)
+    if args.command == "validate":
+        return _validate(args.files)
+    return _convert(args.src, args.dst)
 
 
 if __name__ == "__main__":
