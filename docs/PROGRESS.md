@@ -9,6 +9,10 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-18 — repository moved
+
+- Owner renamed the account and repository: the project now lives at `quizbridge/quizbridge`. Old URLs redirect. Updated `project.urls` and the schema `$id`.
+
 ## 2026-12-18 — v0.1 skeleton (branch `v0.1-iskelet`)
 
 Done:
@@ -19,7 +23,6 @@ Done:
 - Checked locally: tests pass, wheel builds with the schema inside, installed CLI validates the sample bank.
 
 Open:
-- Repository rename `maintainer` → `quizbridge` (needs the owner; this session's GitHub access cannot change repo settings). Update `project.urls` after the rename.
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:

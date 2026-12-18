@@ -18,7 +18,7 @@ test = ["pytest>=7"]
 quizbridge = "quizbridge.cli:main"
 
 [project.urls]
-Repository = "https://github.com/learning-good-ai/maintainer"
+Repository = "https://github.com/quizbridge/quizbridge"
 
 [tool.setuptools.dynamic]
 version = { attr = "quizbridge.__version__" }

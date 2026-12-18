@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/learning-good-ai/quizbridge/schema/question-bank-0.1.json",
+  "$id": "https://github.com/quizbridge/quizbridge/schema/question-bank-0.1.json",
   "title": "quizbridge question bank",
   "description": "Format-neutral representation of a quiz question bank. Readers convert LMS formats into this structure; writers convert it back out.",
   "type": "object",
