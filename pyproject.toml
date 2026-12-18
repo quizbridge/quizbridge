@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quizbridge"
+dynamic = ["version"]
+description = "Convert, validate and analyze quiz question banks across LMS formats"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["jsonschema>=4.18"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+quizbridge = "quizbridge.cli:main"
+
+[project.urls]
+Repository = "https://github.com/learning-good-ai/maintainer"
+
+[tool.setuptools.dynamic]
+version = { attr = "quizbridge.__version__" }
+
+[tool.setuptools.package-data]
+quizbridge = ["schema/*.json"]

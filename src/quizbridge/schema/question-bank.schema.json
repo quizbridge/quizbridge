@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/learning-good-ai/quizbridge/schema/question-bank-0.1.json",
+  "title": "quizbridge question bank",
+  "description": "Format-neutral representation of a quiz question bank. Readers convert LMS formats into this structure; writers convert it back out.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "title",
+    "questions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "type": "string",
+      "description": "BCP 47 language tag, e.g. en, tr, pt-BR."
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Markdown."
+    },
+    "feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "correct": {
+          "$ref": "#/$defs/text"
+        },
+        "incorrect": {
+          "$ref": "#/$defs/text"
+        },
+        "general": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "choice": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "correct"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "correct": {
+          "type": "boolean"
+        },
+        "feedback": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "stem"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "single_choice",
+            "multiple_choice",
+            "true_false",
+            "short_answer",
+            "numerical",
+            "matching",
+            "essay"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stem": {
+          "$ref": "#/$defs/text"
+        },
+        "points": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1
+        },
+        "feedback": {
+          "$ref": "#/$defs/feedback"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/choice"
+          }
+        },
+        "shuffle": {
+          "type": "boolean"
+        },
+        "answer": {
+          "type": [
+            "boolean",
+            "number"
+          ]
+        },
+        "answers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true
+        },
+        "case_sensitive": {
+          "type": "boolean",
+          "default": false
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        },
+        "pairs": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "prompt",
+              "match"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "prompt": {
+                "$ref": "#/$defs/text"
+              },
+              "match": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "distractors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true
+        },
+        "grader_info": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "single_choice"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "title",
+                "stem",
+                "points",
+                "feedback",
+                "tags",
+                "metadata",
+                "choices",
+                "shuffle"
+              ]
+            },
+            "required": [
+              "choices"
+            ],
+            "properties": {
+              "choices": {
+                "contains": {
+                  "properties": {
+                    "correct": {
+                      "const": true
+                    }
+                  }
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "multiple_choice"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "title",
+                "stem",
+                "points",
+                "feedback",
+                "tags",
+                "metadata",
+                "choices",
+                "shuffle"
+              ]
+            },
+            "required": [
+              "choices"
+            ],
+            "properties": {
+              "choices": {
+                "contains": {
+                  "properties": {
+                    "correct": {
+                      "const": true
+                    }
+                  }
+                },
+                "minContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "true_false"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "title",
+                "stem",
+                "points",
+                "feedback",
+                "tags",
+                "metadata",
+                "answer"
+              ]
+            },
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "short_answer"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "title",
+                "stem",
+                "points",
+                "feedback",
+                "tags",
+                "metadata",
+                "answers",
+                "case_sensitive"
+              ]
+            },
+            "required": [
+              "answers"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "numerical"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "title",
+                "stem",
+                "points",
+                "feedback",
+                "tags",
+                "metadata",
+                "answer",
+                "tolerance"
+              ]
+            },
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "matching"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "title",
+                "stem",
+                "points",
+                "feedback",
+                "tags",
+                "metadata",
+                "pairs",
+                "distractors"
+              ]
+            },
+            "required": [
+              "pairs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "essay"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "title",
+                "stem",
+                "points",
+                "feedback",
+                "tags",
+                "metadata",
+                "grader_info"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

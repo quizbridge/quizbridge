@@ -1,0 +1,205 @@
+{
+  "schema_version": "0.1",
+  "title": "quizbridge sample bank",
+  "language": "en",
+  "questions": [
+    {
+      "id": "sc-capital",
+      "type": "single_choice",
+      "stem": "What is the capital of Australia?",
+      "choices": [
+        { "id": "a", "text": "Sydney", "correct": false, "feedback": "Sydney is the largest city, not the capital." },
+        { "id": "b", "text": "Canberra", "correct": true },
+        { "id": "c", "text": "Melbourne", "correct": false },
+        { "id": "d", "text": "Perth", "correct": false }
+      ],
+      "tags": ["geography"]
+    },
+    {
+      "id": "sc-photosynthesis",
+      "type": "single_choice",
+      "stem": "Which gas do plants take in during photosynthesis?",
+      "choices": [
+        { "id": "a", "text": "Oxygen", "correct": false },
+        { "id": "b", "text": "Carbon dioxide", "correct": true },
+        { "id": "c", "text": "Nitrogen", "correct": false },
+        { "id": "d", "text": "Hydrogen", "correct": false }
+      ],
+      "feedback": { "general": "Plants take in carbon dioxide and release oxygen." },
+      "tags": ["biology"]
+    },
+    {
+      "id": "sc-derivative",
+      "type": "single_choice",
+      "stem": "What is the derivative of $x^2$ with respect to $x$?",
+      "choices": [
+        { "id": "a", "text": "$2x$", "correct": true },
+        { "id": "b", "text": "$x$", "correct": false },
+        { "id": "c", "text": "$2$", "correct": false },
+        { "id": "d", "text": "$x^2/2$", "correct": false }
+      ],
+      "points": 2,
+      "tags": ["math", "calculus"]
+    },
+    {
+      "id": "sc-planet",
+      "type": "single_choice",
+      "stem": "Which planet is closest to the Sun?",
+      "choices": [
+        { "id": "a", "text": "Venus", "correct": false },
+        { "id": "b", "text": "Mars", "correct": false },
+        { "id": "c", "text": "Mercury", "correct": true }
+      ],
+      "tags": ["astronomy"]
+    },
+    {
+      "id": "sc-istanbul",
+      "type": "single_choice",
+      "stem": "Which strait divides İstanbul between Europe and Asia?",
+      "choices": [
+        { "id": "a", "text": "Bosphorus", "correct": true },
+        { "id": "b", "text": "Dardanelles", "correct": false },
+        { "id": "c", "text": "Strait of Gibraltar", "correct": false },
+        { "id": "d", "text": "Strait of Hormuz", "correct": false }
+      ],
+      "shuffle": true,
+      "tags": ["geography"]
+    },
+    {
+      "id": "mc-primes",
+      "type": "multiple_choice",
+      "stem": "Select **all** prime numbers.",
+      "choices": [
+        { "id": "a", "text": "2", "correct": true },
+        { "id": "b", "text": "3", "correct": true },
+        { "id": "c", "text": "9", "correct": false },
+        { "id": "d", "text": "11", "correct": true }
+      ],
+      "tags": ["math"]
+    },
+    {
+      "id": "mc-mammals",
+      "type": "multiple_choice",
+      "stem": "Which of these animals are mammals?",
+      "choices": [
+        { "id": "a", "text": "Dolphin", "correct": true },
+        { "id": "b", "text": "Shark", "correct": false },
+        { "id": "c", "text": "Bat", "correct": true },
+        { "id": "d", "text": "Penguin", "correct": false }
+      ],
+      "tags": ["biology"]
+    },
+    {
+      "id": "mc-renewable",
+      "type": "multiple_choice",
+      "stem": "Which energy sources are renewable?",
+      "choices": [
+        { "id": "a", "text": "Solar", "correct": true },
+        { "id": "b", "text": "Coal", "correct": false },
+        { "id": "c", "text": "Wind", "correct": true },
+        { "id": "d", "text": "Natural gas", "correct": false }
+      ],
+      "tags": ["energy"]
+    },
+    {
+      "id": "tf-water",
+      "type": "true_false",
+      "stem": "At sea level, pure water boils at 100 °C.",
+      "answer": true,
+      "tags": ["physics"]
+    },
+    {
+      "id": "tf-sun",
+      "type": "true_false",
+      "stem": "The Sun orbits the Earth.",
+      "answer": false,
+      "feedback": { "incorrect": "The Earth orbits the Sun." },
+      "tags": ["astronomy"]
+    },
+    {
+      "id": "tf-pi",
+      "type": "true_false",
+      "stem": "$\\pi$ is a rational number.",
+      "answer": false,
+      "tags": ["math"]
+    },
+    {
+      "id": "sa-gold",
+      "type": "short_answer",
+      "stem": "What is the chemical symbol for gold?",
+      "answers": ["Au"],
+      "case_sensitive": true,
+      "tags": ["chemistry"]
+    },
+    {
+      "id": "sa-motion",
+      "type": "short_answer",
+      "stem": "Who formulated the three laws of motion?",
+      "answers": ["Newton", "Isaac Newton"],
+      "tags": ["physics", "history"]
+    },
+    {
+      "id": "sa-ocean",
+      "type": "short_answer",
+      "stem": "Name the largest ocean on Earth.",
+      "answers": ["Pacific", "Pacific Ocean"],
+      "tags": ["geography"]
+    },
+    {
+      "id": "num-sqrt",
+      "type": "numerical",
+      "stem": "What is $\\sqrt{144}$?",
+      "answer": 12,
+      "tags": ["math"]
+    },
+    {
+      "id": "num-gravity",
+      "type": "numerical",
+      "stem": "Near Earth's surface, what is the acceleration due to gravity in m/s²?",
+      "answer": 9.81,
+      "tolerance": 0.05,
+      "tags": ["physics"]
+    },
+    {
+      "id": "num-discount",
+      "type": "numerical",
+      "stem": "A phone plan costs $200 and is discounted by 15%. What is the new price in dollars?",
+      "answer": 170,
+      "points": 2,
+      "feedback": { "general": "200 × (1 − 0.15) = 170" },
+      "tags": ["math", "percentages"]
+    },
+    {
+      "id": "match-capitals",
+      "type": "matching",
+      "stem": "Match each country with its capital.",
+      "pairs": [
+        { "prompt": "France", "match": "Paris" },
+        { "prompt": "Japan", "match": "Tokyo" },
+        { "prompt": "Kenya", "match": "Nairobi" }
+      ],
+      "distractors": ["Lagos"],
+      "points": 3,
+      "tags": ["geography"]
+    },
+    {
+      "id": "match-units",
+      "type": "matching",
+      "stem": "Match each quantity with its SI unit.",
+      "pairs": [
+        { "prompt": "Force", "match": "newton" },
+        { "prompt": "Energy", "match": "joule" },
+        { "prompt": "Power", "match": "watt" }
+      ],
+      "tags": ["physics"]
+    },
+    {
+      "id": "essay-spacing",
+      "type": "essay",
+      "stem": "In your own words, explain why spacing out practice sessions tends to improve long-term retention.",
+      "grader_info": "Look for: retrieval effort, forgetting between sessions, consolidation. 5 points.",
+      "points": 5,
+      "tags": ["learning-science"]
+    }
+  ]
+}
