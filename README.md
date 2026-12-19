@@ -2,7 +2,7 @@
 
 Move quiz question banks between learning management systems without losing questions, and check them before you import.
 
-> Status: early development. Done: common schema, validator, GIFT, Moodle XML and text2qti-compatible Markdown readers/writers, Canvas QTI 1.2 assessment writer. Next: Canvas import package (.zip) — see [docs/PROGRESS.md](docs/PROGRESS.md).
+> Status: early development. Done: common schema, validator, GIFT, Moodle XML and text2qti-compatible Markdown readers/writers, Canvas QTI 1.2 writer with the .zip import package. Next: live import tests in Moodle and Canvas — see [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
 
@@ -31,9 +31,10 @@ quizbridge convert bank.gift bank.json                   # GIFT -> JSON
 quizbridge convert bank.gift bank.xml                    # GIFT -> Moodle XML
 quizbridge convert bank.xml bank.md                      # Moodle XML -> text2qti Markdown
 quizbridge convert bank.md quiz.qti.xml                  # -> Canvas QTI 1.2 assessment XML
+quizbridge convert bank.md quiz.zip                      # -> Canvas import package (Classic Quizzes)
 ```
 
-Moodle XML stores ids, points, tags, case sensitivity and grader info natively. GIFT has no syntax for question ids, points, tags and a few other fields. quizbridge keeps them in a `// @quizbridge {...}` comment line (Moodle ignores comments), so a quizbridge → GIFT → quizbridge round trip loses nothing. The Markdown format follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`. The Canvas QTI writer follows the structure text2qti generates; it writes the assessment XML only (the .zip package Canvas imports is the next step), renders Markdown to HTML and does not support matching questions yet. None of the formats has been tested on a live LMS import yet; the GIFT "missing word" format (answer block in the middle of the text) is not supported yet.
+Moodle XML stores ids, points, tags, case sensitivity and grader info natively. GIFT has no syntax for question ids, points, tags and a few other fields. quizbridge keeps them in a `// @quizbridge {...}` comment line (Moodle ignores comments), so a quizbridge → GIFT → quizbridge round trip loses nothing. The Markdown format follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`. The Canvas QTI writer follows the structure text2qti generates; `.zip` adds the manifest and Canvas quiz settings (unpublished quiz, one attempt). It renders Markdown to HTML and does not support matching questions yet. None of the formats has been tested on a live LMS import yet; the GIFT "missing word" format (answer block in the middle of the text) is not supported yet.
 
 ```python
 from quizbridge import validate_bank
