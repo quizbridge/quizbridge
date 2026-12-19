@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from quizbridge.canvas_qti import CanvasQTIError, write_canvas_package, write_canvas_qti
+from quizbridge.item_analysis import ItemAnalysisError, analyse, read_responses, report_dict, report_markdown
 from quizbridge.gift import GiftError, read_gift, write_gift
 from quizbridge.markdown import MarkdownError, read_markdown, write_markdown
 from quizbridge.moodle_xml import MoodleXMLError, read_moodle_xml, write_moodle_xml
@@ -65,6 +66,22 @@ def _convert(src, dst):
     return 0
 
 
+def _analyze(args):
+    path = Path(args.bank)
+    read = READERS.get(_ext(path))
+    try:
+        if not read:
+            raise ItemAnalysisError(f"cannot read {path.suffix} banks")
+        bank = read(path.read_text("utf-8"))
+        columns, rows = read_responses(args.responses)
+        stats = analyse(bank, columns, rows)
+    except (OSError, json.JSONDecodeError, GiftError, MoodleXMLError, MarkdownError, ItemAnalysisError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(report_dict(stats), indent=2) + "\n" if args.format == "json" else report_markdown(stats), end="")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="quizbridge")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -73,9 +90,15 @@ def main(argv=None):
     conv = sub.add_parser("convert", help="convert between formats, chosen by file extension (.json, .gift, .xml = Moodle XML, .md = text2qti Markdown, .qti.xml = Canvas QTI 1.2 XML, .zip = Canvas import package; Canvas formats are write only)")
     conv.add_argument("src")
     conv.add_argument("dst")
+    ana = sub.add_parser("analyze", help="item analysis of a response table (CSV) against a question bank")
+    ana.add_argument("bank", help="question bank in any readable format")
+    ana.add_argument("responses", help="CSV: student id, then one column per question id")
+    ana.add_argument("--format", choices=["md", "json"], default="md")
     args = parser.parse_args(argv)
     if args.command == "validate":
         return _validate(args.files)
+    if args.command == "analyze":
+        return _analyze(args)
     return _convert(args.src, args.dst)
 
 
