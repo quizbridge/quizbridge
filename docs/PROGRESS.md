@@ -9,6 +9,20 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-18 — text2qti Markdown reader/writer (branch `markdown-format`)
+
+Done:
+- `quizbridge.markdown`: `read_markdown()` / `write_markdown()`; CLI extension `.md`.
+- text2qti syntax: `Quiz title:`, `Title:`, `Points:`, numbered questions, `a)`/`*a)`, `[ ]`/`[*]`, `*` short answers, `=` numerical (exact, `+-` margin, `%` margin, `[lo, hi]` range), `____` essay, `...`/`+`/`-` feedback, `%` and COMMENT blocks, indented continuation lines.
+- True/false is written as a two-choice question (text2qti has no T/F type) and restored via `% @quizbridge` meta.
+- Writer rejects matching questions and points that are not whole or half numbers (text2qti limits).
+- 36 tests pass.
+
+Known gaps:
+- Output not yet run through text2qti itself (not installable in this environment).
+- Question groups, text regions and file-upload questions raise `MarkdownError`; quiz-level options are ignored.
+- Numeric ranges and % margins are converted to answer ± tolerance.
+
 ## 2026-12-18 — Moodle XML reader/writer (branch `moodle-xml`)
 
 Done:
@@ -53,6 +67,6 @@ Open:
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:
-1. Markdown (text2qti-compatible) reader + writer.
-2. Canvas QTI 1.2 writer; import test on a real Canvas.
+1. Canvas QTI 1.2 writer; import test on a real Canvas.
+2. Check `.md` output with text2qti.
 3. Live import test of GIFT and Moodle XML on a real Moodle.
