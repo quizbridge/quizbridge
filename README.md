@@ -1,8 +1,10 @@
 # quizbridge
 
+[![CI](https://github.com/quizbridge/quizbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/quizbridge/quizbridge/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+
 Move quiz question banks between learning management systems without losing questions, and check them before you import.
 
-> Status: early development. Done: common schema, validator, GIFT, Moodle XML and text2qti-compatible Markdown readers/writers, Canvas QTI 1.2 writer with the .zip import package, item analysis. Next: read LMS result exports; live import tests in Moodle and Canvas — see [docs/PROGRESS.md](docs/PROGRESS.md).
+> Status: early development (0.0.x), not on PyPI yet. Works and is tested: common schema and validator; GIFT, Moodle XML and text2qti Markdown in both directions; Canvas QTI 1.2 (.zip) out; item analysis from CSV, Canvas and Moodle result exports. Not yet tried on live Moodle/Canvas imports — see [docs/PROGRESS.md](docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution.
 
 ## Why
 
@@ -24,7 +26,7 @@ The schema is in [`src/quizbridge/schema/question-bank.schema.json`](src/quizbri
 ## Usage
 
 ```bash
-pip install -e .
+pip install git+https://github.com/quizbridge/quizbridge
 quizbridge validate examples/sample-bank.json
 quizbridge convert examples/sample-bank.json bank.gift   # JSON -> GIFT
 quizbridge convert bank.gift bank.json                   # GIFT -> JSON
@@ -66,6 +68,10 @@ quizbridge analyze bank.xml responses.csv --from moodle
 ```
 
 The format was checked against Moodle's own source code: `Response N` columns, `-` for no answer, several choices joined with `; `, matching answers as `stem -> choice`. Matching is scored as the share of correct pairs; essays carry no score in this report and are left out (a note says so). A student's last attempt in the file is used.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
 
 ## License
 

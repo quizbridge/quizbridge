@@ -9,6 +9,12 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-20 — Open-source readiness (branch `oss-readiness`)
+
+- Repository is public. Added CONTRIBUTING, SECURITY, CHANGELOG, issue and PR templates, Dependabot (actions + pip), README badges and install-from-GitHub instructions, AGENTS.md.
+- `release.yml`: builds sdist + wheel and publishes to PyPI with trusted publishing, only when a `v*` tag is pushed. Not run yet: needs the owner to register the project on PyPI (pending publisher) and approve the first tag.
+- Owner to set in repository settings: description, topics, private vulnerability reporting.
+
 ## 2026-12-19 — Moodle results for item analysis (branch `moodle-results`)
 
 Done:
