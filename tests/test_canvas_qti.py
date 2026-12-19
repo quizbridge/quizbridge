@@ -105,3 +105,37 @@ def test_cli_writes_qti(tmp_path):
     assert main(["convert", str(src), str(out)]) == 0
     assert len(ET.parse(out).getroot().findall(".//q:item", NS)) == 18
     assert main(["convert", str(ROOT / "examples" / "sample-bank.json"), str(tmp_path / "x.qti.xml")]) == 1
+
+
+def test_package_layout_and_references(tmp_path):
+    import io
+    import zipfile
+
+    from quizbridge.canvas_qti import write_canvas_package
+
+    data = write_canvas_package(NO_MATCHING, date="2026-12-19")
+    assert data == write_canvas_package(NO_MATCHING, date="2026-12-19")  # deterministic
+    zf = zipfile.ZipFile(io.BytesIO(data))
+    names = set(zf.namelist())
+    cp = {"cp": "http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1"}
+    manifest = ET.fromstring(zf.read("imsmanifest.xml"))
+    hrefs = {f.get("href") for f in manifest.iterfind(".//cp:file", cp)}
+    assert hrefs <= names  # every file the manifest points to is in the zip
+    assert "non_cc_assessments/" in names and len(names) == 4
+
+    qti_href = manifest.find(".//cp:resource[@type='imsqti_xmlv1p2']/cp:file", cp).get("href")
+    assessment = ET.fromstring(zf.read(qti_href)).find("q:assessment", NS)
+    assert qti_href == f"{assessment.get('ident')}/{assessment.get('ident')}.xml"
+
+    cc = {"c": "http://canvas.instructure.com/xsd/cccv1p0"}
+    meta = ET.fromstring(zf.read(qti_href.split("/")[0] + "/assessment_meta.xml"))
+    assert meta.get("identifier") == assessment.get("ident")
+    assert meta.find("c:assignment/c:quiz_identifierref", cc).text == assessment.get("ident")
+    total = sum(q.get("points", 1) for q in NO_MATCHING["questions"])
+    assert meta.find("c:points_possible", cc).text == f"{float(total):.1f}"
+    assert meta.find("c:title", cc).text == NO_MATCHING["title"]
+
+    src, out = tmp_path / "in.json", tmp_path / "quiz.zip"
+    src.write_text(json.dumps(NO_MATCHING), "utf-8")
+    assert main(["convert", str(src), str(out)]) == 0
+    assert zipfile.is_zipfile(out)

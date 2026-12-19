@@ -9,6 +9,17 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-19 — Canvas .zip package (branch `canvas-package`)
+
+Done:
+- `write_canvas_package()`; CLI writes `.zip`. Layout follows text2qti `qti.py`: `imsmanifest.xml`, empty `non_cc_assessments/`, `<id>/assessment_meta.xml`, `<id>/<id>.xml`.
+- Manifest and Canvas `assessment_meta.xml` (cccv1p0) built with the same elements and fixed values as text2qti's templates (read from text2qti `xml_imsmanifest.py` / `xml_assessment_meta.py`, own implementation). Quiz is imported unpublished, one attempt, points = sum of question points.
+- Identifiers derive from a hash of the bank title and question ids, so the same bank gives the same package.
+- 46 tests pass.
+
+Known gaps:
+- Not yet imported into a live Canvas. No images. Quiz options (shuffle, one question at a time, ...) use defaults.
+
 ## 2026-12-19 — Canvas QTI 1.2 assessment writer (branch `canvas-qti`)
 
 Done:
@@ -17,7 +28,7 @@ Done:
 - 45 tests pass.
 
 Known gaps:
-- Only the assessment XML. Canvas imports a .zip with `imsmanifest.xml` and `assessment_meta.xml`; their structure is still to be confirmed (text2qti `xml_imsmanifest.py`, `xml_assessment_meta.py`).
+- Only the assessment XML (the .zip package followed in `canvas-package`).
 - Matching questions raise `CanvasQTIError` (text2qti has no matching output to compare with).
 - Not written: tags, metadata, grader_info, case_sensitive, shuffle. LaTeX `$...$` is left as text (Canvas uses its own equation images).
 - Not yet imported into a live Canvas.
@@ -80,6 +91,6 @@ Open:
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:
-1. Canvas .zip package (manifest + assessment_meta); import test on a real Canvas.
+1. Import test of the .zip on a real Canvas.
 2. Check `.md` output with text2qti.
 3. Live import test of GIFT and Moodle XML on a real Moodle.
