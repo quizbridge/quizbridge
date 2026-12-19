@@ -5,7 +5,7 @@ Thanks for helping! Bug reports, real-world files that break quizbridge, and pul
 ## Set up
 
 ```bash
-git clone https://github.com/quizbridge/quizbridge
+git clone https://github.com/tarisoy/quizbridge
 cd quizbridge
 pip install -e ".[test]"
 pytest -q

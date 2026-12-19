@@ -18,7 +18,7 @@ test = ["pytest>=7", "scipy>=1.11"]
 quizbridge = "quizbridge.cli:main"
 
 [project.urls]
-Repository = "https://github.com/quizbridge/quizbridge"
+Repository = "https://github.com/tarisoy/quizbridge"
 
 [tool.setuptools.dynamic]
 version = { attr = "quizbridge.__version__" }
