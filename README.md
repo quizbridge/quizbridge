@@ -59,6 +59,14 @@ quizbridge analyze bank.json student_analysis.csv --from canvas
 
 Questions are matched to the bank by their text, answers to choices by their text; each student's last attempt is used, and essay/matching scores come from the points Canvas awarded. This reader follows the documented column layout but has not been tried on a real export yet.
 
+From Moodle, open the quiz's **Results → Responses** report (with "Question text" shown, so random questions are matched by text), download it as CSV and run:
+
+```bash
+quizbridge analyze bank.xml responses.csv --from moodle
+```
+
+The format was checked against Moodle's own source code: `Response N` columns, `-` for no answer, several choices joined with `; `, matching answers as `stem -> choice`. Matching is scored as the share of correct pairs; essays carry no score in this report and are left out (a note says so). A student's last attempt in the file is used.
+
 ## License
 
 MIT. Example questions in this repository are written for the project; do not add question banks you do not have the rights to share.

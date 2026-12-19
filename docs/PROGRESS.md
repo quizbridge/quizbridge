@@ -9,6 +9,17 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-19 — Moodle results for item analysis (branch `moodle-results`)
+
+Done:
+- `read_moodle_responses()`; `quizbridge analyze BANK EXPORT.csv --from moodle`.
+- Format verified in Moodle's source (main, 6.0dev): headers `Question N` / `Response N` / `Right answer N` (lang strings `questionx`, `responsex`, `rightanswerx`), `-` when there is no response, multichoice answers joined with `"; "`, matching as `stem -> choice; ...`, true/false as `True`/`False`.
+- Questions matched by text when `Question N` columns are present (works for random questions), else by position. Numerical answers lose a trailing unit. Matching scored as share of correct pairs. Essays left out with a note. Student id: Email address / ID number / Username, else the first two columns; last attempt in the file wins.
+- CI moved to current action versions (checkout/setup-python v7). 59 tests.
+
+Known gaps:
+- Not tried on a real download. Non-English Moodle sites translate the headers and True/False.
+
 ## 2026-12-19 — Canvas results for item analysis (branch `lms-results`)
 
 Done:
@@ -18,7 +29,6 @@ Done:
 
 Known gaps:
 - Not tried on a real export: separator for several chosen answers (comma assumed), blank answers, New Quizzes exports.
-- Moodle responses report not supported yet (column names not confirmed).
 
 ## 2026-12-19 — Item analysis (branch `item-analysis`)
 
@@ -115,7 +125,7 @@ Open:
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:
-1. Check the Canvas reader on a real (anonymised) Student Analysis export; add Moodle's responses report.
+1. Check the Canvas and Moodle readers on real (anonymised) exports; translated Moodle headers (e.g. Turkish).
 2. Import test of the .zip on a real Canvas.
 3. Check `.md` output with text2qti.
 4. Live import test of GIFT and Moodle XML on a real Moodle.
