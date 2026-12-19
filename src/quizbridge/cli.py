@@ -3,13 +3,20 @@ import json
 import sys
 from pathlib import Path
 
+from quizbridge.canvas_qti import CanvasQTIError, write_canvas_qti
 from quizbridge.gift import GiftError, read_gift, write_gift
 from quizbridge.markdown import MarkdownError, read_markdown, write_markdown
 from quizbridge.moodle_xml import MoodleXMLError, read_moodle_xml, write_moodle_xml
 from quizbridge.validate import validate_bank
 
 READERS = {".json": json.loads, ".gift": read_gift, ".xml": read_moodle_xml, ".md": read_markdown}
-WRITERS = {".json": lambda b: json.dumps(b, ensure_ascii=False, indent=2) + "\n", ".gift": write_gift, ".xml": write_moodle_xml, ".md": write_markdown}
+WRITERS = {".json": lambda b: json.dumps(b, ensure_ascii=False, indent=2) + "\n", ".gift": write_gift, ".xml": write_moodle_xml, ".md": write_markdown,
+           ".qti.xml": write_canvas_qti}
+
+
+def _ext(path):
+    name = path.name.lower()
+    return ".qti.xml" if name.endswith(".qti.xml") else path.suffix.lower()
 
 
 def _validate(files):
@@ -31,9 +38,9 @@ def _validate(files):
 
 def _convert(src, dst):
     src, dst = Path(src), Path(dst)
-    read, write = READERS.get(src.suffix.lower()), WRITERS.get(dst.suffix.lower())
+    read, write = READERS.get(_ext(src)), WRITERS.get(_ext(dst))
     if not read or not write:
-        print(f"supported extensions: {', '.join(READERS)}", file=sys.stderr)
+        print(f"read: {', '.join(READERS)}; write: {', '.join(WRITERS)}", file=sys.stderr)
         return 1
     try:
         bank = read(src.read_text("utf-8"))
@@ -47,7 +54,7 @@ def _convert(src, dst):
         return 1
     try:
         out = write(bank)
-    except MarkdownError as e:
+    except (MarkdownError, CanvasQTIError) as e:
         print(f"{dst}: {e}", file=sys.stderr)
         return 1
     dst.write_text(out, "utf-8")
@@ -60,7 +67,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     val = sub.add_parser("validate", help="check question bank JSON files against the schema")
     val.add_argument("files", nargs="+")
-    conv = sub.add_parser("convert", help="convert between formats, chosen by file extension (.json, .gift, .xml = Moodle XML, .md = text2qti Markdown)")
+    conv = sub.add_parser("convert", help="convert between formats, chosen by file extension (.json, .gift, .xml = Moodle XML, .md = text2qti Markdown, .qti.xml = Canvas QTI 1.2, write only)")
     conv.add_argument("src")
     conv.add_argument("dst")
     args = parser.parse_args(argv)

@@ -9,6 +9,19 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-19 — Canvas QTI 1.2 assessment writer (branch `canvas-qti`)
+
+Done:
+- `quizbridge.canvas_qti.write_canvas_qti()`; CLI writes `*.qti.xml`. New dependency: `markdown` (question text is rendered to HTML).
+- Structure follows text2qti's `xml_assessment.py` (BSD-3), which the owner shared: Canvas question types, `points_possible` / `original_answer_ids` / `assessment_question_identifierref` metadata, `SCORE` response processing (all-or-nothing `and`/`not` for multiple answers; exact-or-range `or` for numerical), `general_fb` / `correct_fb` / `general_incorrect_fb` / `<choice>_fb` feedback. Own implementation with ElementTree, no copied code.
+- 45 tests pass.
+
+Known gaps:
+- Only the assessment XML. Canvas imports a .zip with `imsmanifest.xml` and `assessment_meta.xml`; their structure is still to be confirmed (text2qti `xml_imsmanifest.py`, `xml_assessment_meta.py`).
+- Matching questions raise `CanvasQTIError` (text2qti has no matching output to compare with).
+- Not written: tags, metadata, grader_info, case_sensitive, shuffle. LaTeX `$...$` is left as text (Canvas uses its own equation images).
+- Not yet imported into a live Canvas.
+
 ## 2026-12-18 — text2qti Markdown reader/writer (branch `markdown-format`)
 
 Done:
@@ -67,6 +80,6 @@ Open:
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:
-1. Canvas QTI 1.2 writer; import test on a real Canvas.
+1. Canvas .zip package (manifest + assessment_meta); import test on a real Canvas.
 2. Check `.md` output with text2qti.
 3. Live import test of GIFT and Moodle XML on a real Moodle.
