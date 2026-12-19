@@ -9,6 +9,19 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-19 — Item analysis (branch `item-analysis`)
+
+Done:
+- `quizbridge.item_analysis` + `quizbridge analyze BANK RESPONSES.csv [--format json]` (bank in any readable format).
+- Scoring per type against the key (choice ids, `a;c` sets, true/false, short answers with case rule, numerical tolerance, 0..1 scores for matching/essay); empty = omitted.
+- Item: p, corrected item–total r, D index (Kelley 27% groups), alpha if deleted, distractor shares overall/upper/lower; test: mean, SD, alpha (population variances, so alpha = KR-20 exactly for 0/1 items), SEM. Rule-of-thumb flags.
+- `examples/sample-responses.csv`: 40 simulated students (Rasch model, seed 2026).
+- Checks: r against `scipy.stats.pearsonr`, alpha against the KR-20 formula, D against a direct computation, a deliberately wrong key gives negative discrimination. 53 tests.
+
+Known gaps:
+- Response tables are our own CSV; Moodle/Canvas result exports are not read yet.
+- Ties at the 27% cut are broken by input order. No IRT.
+
 ## 2026-12-19 — Canvas .zip package (branch `canvas-package`)
 
 Done:
@@ -91,6 +104,7 @@ Open:
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:
-1. Import test of the .zip on a real Canvas.
-2. Check `.md` output with text2qti.
-3. Live import test of GIFT and Moodle XML on a real Moodle.
+1. Read Moodle and Canvas quiz result exports into the response table.
+2. Import test of the .zip on a real Canvas.
+3. Check `.md` output with text2qti.
+4. Live import test of GIFT and Moodle XML on a real Moodle.

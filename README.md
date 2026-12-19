@@ -2,7 +2,7 @@
 
 Move quiz question banks between learning management systems without losing questions, and check them before you import.
 
-> Status: early development. Done: common schema, validator, GIFT, Moodle XML and text2qti-compatible Markdown readers/writers, Canvas QTI 1.2 writer with the .zip import package. Next: live import tests in Moodle and Canvas — see [docs/PROGRESS.md](docs/PROGRESS.md).
+> Status: early development. Done: common schema, validator, GIFT, Moodle XML and text2qti-compatible Markdown readers/writers, Canvas QTI 1.2 writer with the .zip import package, item analysis. Next: read LMS result exports; live import tests in Moodle and Canvas — see [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
 
@@ -40,6 +40,16 @@ Moodle XML stores ids, points, tags, case sensitivity and grader info natively. 
 from quizbridge import validate_bank
 errors = validate_bank(bank_dict)   # [] when valid
 ```
+
+## Item analysis
+
+After a quiz, see which questions worked. Give the bank and a response table (CSV: student id, then one column per question id with the chosen option, typed answer, or 0..1 score):
+
+```bash
+quizbridge analyze examples/sample-bank.json examples/sample-responses.csv
+```
+
+Per item: difficulty (p), corrected item–total correlation, upper–lower 27% discrimination index, alpha if deleted, omissions and a distractor table; for the test: mean, SD, Cronbach's alpha (= KR-20 for 0/1 items) and the standard error of measurement. Items are flagged with common rules of thumb (very hard/easy, weak or negative discrimination — often a wrong answer key — and distractors nobody picks or that attract strong students). `examples/sample-responses.csv` is simulated data.
 
 ## License
 
