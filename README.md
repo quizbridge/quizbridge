@@ -51,6 +51,14 @@ quizbridge analyze examples/sample-bank.json examples/sample-responses.csv
 
 Per item: difficulty (p), corrected item–total correlation, upper–lower 27% discrimination index, alpha if deleted, omissions and a distractor table; for the test: mean, SD, Cronbach's alpha (= KR-20 for 0/1 items) and the standard error of measurement. Items are flagged with common rules of thumb (very hard/easy, weak or negative discrimination — often a wrong answer key — and distractors nobody picks or that attract strong students). `examples/sample-responses.csv` is simulated data.
 
+From Canvas Classic Quizzes, download the quiz's **Student Analysis** CSV and run:
+
+```bash
+quizbridge analyze bank.json student_analysis.csv --from canvas
+```
+
+Questions are matched to the bank by their text, answers to choices by their text; each student's last attempt is used, and essay/matching scores come from the points Canvas awarded. This reader follows the documented column layout but has not been tried on a real export yet.
+
 ## License
 
 MIT. Example questions in this repository are written for the project; do not add question banks you do not have the rights to share.

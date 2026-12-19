@@ -9,6 +9,17 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-19 — Canvas results for item analysis (branch `lms-results`)
+
+Done:
+- `quizbridge.lms_results.read_canvas_student_analysis()`; `quizbridge analyze BANK EXPORT.csv --from canvas`.
+- Layout from university guides (UBC, UNCO, U of Toronto): 8 student columns, then `<id>: <question text>` + points-possible column pairs, summary columns. Questions matched by normalised text (HTML stripped, bank Markdown rendered first), choices by text, last attempt per student, essay/matching scored as points earned / possible.
+- Errors for unknown questions and answers that match no choice. 56 tests.
+
+Known gaps:
+- Not tried on a real export: separator for several chosen answers (comma assumed), blank answers, New Quizzes exports.
+- Moodle responses report not supported yet (column names not confirmed).
+
 ## 2026-12-19 — Item analysis (branch `item-analysis`)
 
 Done:
@@ -104,7 +115,7 @@ Open:
 - PyPI name `quizbridge`: not confirmed free.
 
 Next:
-1. Read Moodle and Canvas quiz result exports into the response table.
+1. Check the Canvas reader on a real (anonymised) Student Analysis export; add Moodle's responses report.
 2. Import test of the .zip on a real Canvas.
 3. Check `.md` output with text2qti.
 4. Live import test of GIFT and Moodle XML on a real Moodle.
