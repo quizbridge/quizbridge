@@ -140,3 +140,42 @@ def test_cli_reads_canvas_export(capsys):
     path = Path(__file__).parent / "fixtures" / "canvas-student-analysis.csv"
     assert main(["analyze", str(ROOT / "examples" / "sample-bank.json"), str(path), "--from", "canvas"]) == 0
     assert "4 students, 5 items" in capsys.readouterr().out
+
+
+def test_moodle_responses_report():
+    from quizbridge.lms_results import read_moodle_responses
+
+    path = Path(__file__).parent / "fixtures" / "moodle-responses.csv"
+    columns, rows, notes = read_moodle_responses(path, BANK)
+    assert columns == ["sc-capital", "mc-primes", "tf-sun", "num-gravity", "match-capitals"]  # bank order
+    assert notes == ["essay questions left out (no score in this report): essay-spacing"]
+    table = dict(rows)
+    assert list(table) == ["ada@example.org", "bo@example.org", "cy@example.org"]
+    assert table["ada@example.org"] == ["b", "a;b;d", "false", "9.81", "1.0"]  # unit stripped
+    assert table["bo@example.org"] == ["b", "a;b", "false", "9.8", "1.0"]  # last attempt wins
+    assert table["cy@example.org"] == [""] * 5                              # "-" = no response
+    stats = analyse(BANK, columns, rows)
+    assert {it.id: it.omitted for it in stats.item_stats}["sc-capital"] == 1
+
+
+def test_moodle_positional_matching_and_errors(tmp_path):
+    from quizbridge.lms_results import read_moodle_responses
+
+    no_text = tmp_path / "no-text.csv"   # without "Question N" columns, Response N = bank question N
+    no_text.write_text("Email address,Response 1,Response 2\na@x,Canberra,Carbon dioxide\nb@x,Perth,-\n")
+    columns, rows, _ = read_moodle_responses(no_text, BANK)
+    assert columns == ["sc-capital", "sc-photosynthesis"]
+    assert dict(rows) == {"a@x": ["b", "b"], "b@x": ["d", ""]}
+    bad = tmp_path / "bad.csv"
+    bad.write_text("Email address,Question 1,Response 1\na@x,What is the capital of Australia?,Paris\n")
+    with pytest.raises(ItemAnalysisError, match="matches no choice"):
+        read_moodle_responses(bad, BANK)
+    with pytest.raises(ItemAnalysisError, match="Response N"):
+        read_moodle_responses(RESPONSES, BANK)
+
+
+def test_cli_reads_moodle_export(capsys):
+    path = Path(__file__).parent / "fixtures" / "moodle-responses.csv"
+    assert main(["analyze", str(ROOT / "examples" / "sample-bank.json"), str(path), "--from", "moodle"]) == 0
+    captured = capsys.readouterr()
+    assert "3 students, 5 items" in captured.out and "essay-spacing" in captured.err

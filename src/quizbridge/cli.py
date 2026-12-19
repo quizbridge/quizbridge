@@ -5,7 +5,7 @@ from pathlib import Path
 
 from quizbridge.canvas_qti import CanvasQTIError, write_canvas_package, write_canvas_qti
 from quizbridge.item_analysis import ItemAnalysisError, analyse, read_responses, report_dict, report_markdown
-from quizbridge.lms_results import read_canvas_student_analysis
+from quizbridge.lms_results import read_canvas_student_analysis, read_moodle_responses
 from quizbridge.gift import GiftError, read_gift, write_gift
 from quizbridge.markdown import MarkdownError, read_markdown, write_markdown
 from quizbridge.moodle_xml import MoodleXMLError, read_moodle_xml, write_moodle_xml
@@ -76,6 +76,10 @@ def _analyze(args):
         bank = read(path.read_text("utf-8"))
         if args.source == "canvas":
             columns, rows = read_canvas_student_analysis(args.responses, bank)
+        elif args.source == "moodle":
+            columns, rows, notes = read_moodle_responses(args.responses, bank)
+            for note in notes:
+                print(f"note: {note}", file=sys.stderr)
         else:
             columns, rows = read_responses(args.responses)
         stats = analyse(bank, columns, rows)
@@ -98,8 +102,9 @@ def main(argv=None):
     ana.add_argument("bank", help="question bank in any readable format")
     ana.add_argument("responses", help="CSV: student id, then one column per question id")
     ana.add_argument("--format", choices=["md", "json"], default="md")
-    ana.add_argument("--from", dest="source", choices=["csv", "canvas"], default="csv",
-                     help="csv: our response table; canvas: Canvas Classic Quizzes Student Analysis export")
+    ana.add_argument("--from", dest="source", choices=["csv", "canvas", "moodle"], default="csv",
+                     help="csv: our response table; canvas: Canvas Classic Quizzes Student Analysis export; "
+                          "moodle: Moodle quiz Responses report (CSV download)")
     args = parser.parse_args(argv)
     if args.command == "validate":
         return _validate(args.files)
