@@ -1,6 +1,6 @@
 # quizbridge
 
-[![CI](https://github.com/quizbridge/quizbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/quizbridge/quizbridge/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+[![CI](https://github.com/tarisoy/quizbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/tarisoy/quizbridge/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
 
 Move quiz question banks between learning management systems without losing questions, and check them before you import.
 
@@ -26,7 +26,7 @@ The schema is in [`src/quizbridge/schema/question-bank.schema.json`](src/quizbri
 ## Usage
 
 ```bash
-pip install git+https://github.com/quizbridge/quizbridge
+pip install git+https://github.com/tarisoy/quizbridge
 quizbridge validate examples/sample-bank.json
 quizbridge convert examples/sample-bank.json bank.gift   # JSON -> GIFT
 quizbridge convert bank.gift bank.json                   # GIFT -> JSON
