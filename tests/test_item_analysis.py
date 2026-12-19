@@ -107,3 +107,36 @@ def test_report_and_cli(tmp_path, capsys, data):
     bad = tmp_path / "bad.csv"
     bad.write_text("student,sc-capital\ns1,b\n")
     assert main(["analyze", str(ROOT / "examples" / "sample-bank.json"), str(bad)]) == 1
+
+
+def test_canvas_student_analysis_export():
+    from quizbridge.lms_results import read_canvas_student_analysis
+
+    path = Path(__file__).parent / "fixtures" / "canvas-student-analysis.csv"
+    columns, rows = read_canvas_student_analysis(path, BANK)
+    assert columns == ["sc-capital", "mc-primes", "tf-water", "sa-gold", "essay-spacing"]
+    table = dict(rows)
+    assert list(table) == ["11", "12", "13", "14"]          # one row per student
+    assert table["11"] == ["b", "a;b;d", "true", "Au", "0.9"]  # last attempt; essay 4.5 / 5 points
+    assert table["13"] == ["c", "a;b;c;d", "false", "", "0.6"]
+    stats = analyse(BANK, columns, rows)
+    assert {it.id: it.difficulty for it in stats.item_stats}["sa-gold"] == 0.25  # "au" is wrong: case-sensitive
+
+
+def test_canvas_export_errors(tmp_path):
+    from quizbridge.lms_results import read_canvas_student_analysis
+
+    other = tmp_path / "other.csv"
+    other.write_text("name,id,attempt,999: Not in the bank?,1.0\nA,1,1,x,0\n")
+    with pytest.raises(ItemAnalysisError, match="not found in the bank"):
+        read_canvas_student_analysis(other, BANK)
+    bad = tmp_path / "bad.csv"
+    bad.write_text("name,id,attempt,101: What is the capital of Australia?,1.0\nA,1,1,Paris,0\n")
+    with pytest.raises(ItemAnalysisError, match="matches no choice"):
+        read_canvas_student_analysis(bad, BANK)
+
+
+def test_cli_reads_canvas_export(capsys):
+    path = Path(__file__).parent / "fixtures" / "canvas-student-analysis.csv"
+    assert main(["analyze", str(ROOT / "examples" / "sample-bank.json"), str(path), "--from", "canvas"]) == 0
+    assert "4 students, 5 items" in capsys.readouterr().out

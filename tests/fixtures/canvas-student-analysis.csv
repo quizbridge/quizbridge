@@ -1,0 +1,6 @@
+name,id,sis_id,section,section_id,section_sis_id,submitted,attempt,101: What is the capital of Australia?,1.0,102: <p>Select <strong>all</strong> prime numbers.</p>,1.0,"103: At sea level, pure water boils at 100 °C.",1.0,104: What is the chemical symbol for gold?,1.0,"105: In your own words, explain why spacing out practice sessions tends to improve long-term retention.",5.0,n correct,n incorrect,score
+Ada,11,,Sec A,1,,2026-12-01 10:00:00 UTC,1,Canberra,1,"2,3,11",1,True,1,Au,1,,,4,0,4
+Ada,11,,Sec A,1,,2026-12-01 11:00:00 UTC,2,Canberra,1,"2,3,11",1,True,1,Au,1,great answer,4.5,5,0,8.5
+Bo,12,,Sec A,1,,2026-12-01 10:05:00 UTC,1,Sydney,0,"2,3",0,True,1,Ag,0,short,2,1,3,3
+Cy,13,,Sec B,2,,2026-12-01 10:07:00 UTC,1,Melbourne,0,"2,3,9,11",0,False,0,,,ok,3,0,4,3
+Di,14,,Sec B,2,,2026-12-01 10:09:00 UTC,1,Canberra,1,"2,3,11",1,True,1,au,0,,,3,1,3
