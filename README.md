@@ -4,11 +4,40 @@
 
 Move quiz question banks between learning management systems without losing questions, and check them before you import.
 
+For teachers, course teams and developers who have questions in one format (Moodle, GIFT, Markdown, JSON written by an AI tool) and need them in another, or who want to know which questions of a finished quiz worked.
+
 > Status: early development (0.1). Works and is tested: common schema and validator; GIFT, Moodle XML and text2qti Markdown in both directions; Canvas QTI 1.2 (.zip) out; item analysis from CSV, Canvas and Moodle result exports. GIFT and Moodle XML output is checked in CI against the importer code of Moodle itself; nothing has been tried on a live Moodle or Canvas site yet — see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution.
+
+## Quick start
+
+```bash
+pip install quizbridge
+```
+
+Save this as `quiz.gift`:
+
+```
+::capital::What is the capital of Australia? {=Canberra ~Sydney#The largest city, not the capital. ~Perth}
+
+::primes::Which are prime? {~%50%2 ~%50%3 ~%0%4}
+```
+
+Then turn it into a file for Moodle's question import, or into JSON to edit and check:
+
+```console
+$ quizbridge convert quiz.gift quiz.xml
+quiz.gift -> quiz.xml: 2 questions
+$ quizbridge convert quiz.gift quiz.json
+quiz.gift -> quiz.json: 2 questions
+$ quizbridge validate quiz.json
+quiz.json: ok
+```
+
+A question with two right answers where only one is allowed, a repeated id or a missing field is reported with its place in the file, and nothing is written.
 
 ## Why
 
-Every LMS speaks a slightly different quiz format: Canvas QTI 1.2, QTI 2.1/3.0, Moodle XML, GIFT, Markdown-based text formats, and the JSON that AI tools produce. Most existing converters handle one direction for one LMS. quizbridge reads every format into **one open, validated schema** and writes any format back out — the pandoc model, for assessments.
+Every LMS speaks a slightly different quiz format: Canvas QTI 1.2, QTI 2.1/3.0, Moodle XML, GIFT, Markdown-based text formats, and the JSON that AI tools produce. Most existing converters handle one direction for one LMS. quizbridge reads each format into **one open, validated schema** and writes from it — the pandoc model, for assessments.
 
 | Format | Read | Write |
 |---|---|---|
@@ -27,9 +56,10 @@ The schema is in [`src/quizbridge/schema/question-bank.schema.json`](https://git
 
 ## Usage
 
+The file extensions choose the formats. To try it with the example files, clone the repository:
+
 ```bash
-pip install quizbridge
-git clone https://github.com/tarisoy/quizbridge && cd quizbridge   # only for the example files
+git clone https://github.com/tarisoy/quizbridge && cd quizbridge
 quizbridge validate examples/sample-bank.json
 quizbridge convert examples/sample-bank.json bank.gift   # JSON -> GIFT
 quizbridge convert bank.gift bank.json                   # GIFT -> JSON
@@ -40,7 +70,17 @@ quizbridge convert bank.md quiz.zip                      # -> Canvas import pack
 quizbridge convert export.xml bank.json --skip-unsupported   # leave out cloze, drag-and-drop, ...; lists each one
 ```
 
-Moodle XML stores ids, points, tags, case sensitivity and grader info natively. In GIFT, ids and tags are written as `// [id:...] [tag:...]`, which Moodle imports; points, case sensitivity and a few other fields have no syntax and go in a `// @quizbridge {...}` comment line that Moodle ignores, so a quizbridge → GIFT → quizbridge round trip loses nothing. Choices and answers worth only part of the credit are not treated as correct; their weight is kept in `metadata.partial_credit` and written back to GIFT and Moodle XML, as are the weights of multiple-answer questions that do not use the default (right choices share 100%, wrong ones share −100%). Markdown and Canvas have no place for such weights; `convert` says so when it happens. The Markdown format follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`. The Canvas QTI writer follows the structure text2qti generates; `.zip` adds the manifest and Canvas quiz settings (unpublished quiz, one attempt). It renders Markdown to HTML and does not support matching questions yet. `tools/check_moodle.py` writes 3,000 random questions and compares them with what Moodle's own importer classes read; the Canvas formats have not been tested on a live import yet.
+### What each format keeps
+
+- **Moodle XML** stores ids, points, tags, case sensitivity and grader info natively.
+- **GIFT:** ids and tags are written as `// [id:...] [tag:...]`, which Moodle imports; points, case sensitivity and a few other fields have no syntax and go in a `// @quizbridge {...}` comment line that Moodle ignores, so a quizbridge → GIFT → quizbridge round trip loses nothing.
+- **Partial credit:** choices and answers worth only part of the credit are not treated as correct; their weight is kept in `metadata.partial_credit` and written back to GIFT and Moodle XML, as are the weights of multiple-answer questions that do not use the default (right choices share 100%, wrong ones share −100%). Markdown and Canvas have no place for such weights; `convert` says so when it happens.
+- **Markdown** follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`.
+- **Canvas:** the QTI writer follows the structure text2qti generates; `.zip` adds the manifest and Canvas quiz settings (unpublished quiz, one attempt). It renders Markdown to HTML and does not support matching questions yet. Not tested on a live import yet.
+
+`tools/check_moodle.py` writes 3,000 random questions and compares them with what Moodle's own importer classes read.
+
+### From Python
 
 ```python
 from quizbridge import validate_bank
@@ -55,7 +95,18 @@ After a quiz, see which questions worked. Give the bank and a response table (CS
 quizbridge analyze examples/sample-bank.json examples/sample-responses.csv
 ```
 
-Per item: difficulty (p), corrected item–total correlation, upper–lower 27% discrimination index, alpha if deleted, omissions and a distractor table; for the test: mean, SD, Cronbach's alpha (= KR-20 for 0/1 items) and the standard error of measurement. Items are flagged with common rules of thumb (very hard/easy, weak or negative discrimination — often a wrong answer key — and distractors nobody picks or that attract strong students). `examples/sample-responses.csv` is simulated data.
+```
+40 students, 8 items. Mean total 4.02 (SD 1.75). Cronbach's alpha (KR-20 for 0/1 items) 0.56, standard error of measurement 1.16.
+```
+
+| Item | Type | p | r (corrected) | D (27%) | Alpha if deleted | Omitted | Flags |
+|---|---|---:|---:|---:|---:|---:|---|
+| `sc-capital` | single_choice | 0.70 | 0.21 | 0.45 | 0.55 | 0 |  |
+| `sc-derivative` | single_choice | 0.30 | 0.15 | 0.45 | 0.57 | 1 | weak discrimination (r < 0.20) |
+
+(two of the eight rows shown). Per item: difficulty (p), corrected item–total correlation, upper–lower 27% discrimination index, alpha if deleted, omissions and a distractor table; for the test: mean, SD, Cronbach's alpha (= KR-20 for 0/1 items) and the standard error of measurement. Items are flagged with common rules of thumb (very hard/easy, weak or negative discrimination — often a wrong answer key — and distractors nobody picks or that attract strong students). `examples/sample-responses.csv` is simulated data.
+
+### Results from Canvas
 
 From Canvas Classic Quizzes, download the quiz's **Student Analysis** CSV and run:
 
@@ -65,13 +116,22 @@ quizbridge analyze bank.json student_analysis.csv --from canvas
 
 Questions are matched to the bank by their text, answers to choices by their text; each student's last attempt is used, and essay/matching scores come from the points Canvas awarded. The layout was checked against Canvas's source code (escaped commas, skipped questions, anonymous quizzes); it has not been tried on a real export yet.
 
-From Moodle, open the quiz's **Results → Responses** report (with "Question text" shown, so random questions are matched by text), download it as CSV and run:
+### Results from Moodle
+
+Open the quiz's **Results → Responses** report (with "Question text" shown, so random questions are matched by text), download it as CSV and run:
 
 ```bash
 quizbridge analyze bank.xml responses.csv --from moodle
 ```
 
 The report may be in any language (columns are recognised by their order, true/false by the "Right answer" column, decimal commas are read). The format was checked against Moodle's own source code: `Response N` columns, `-` for no answer, several choices joined with `; `, matching answers as `stem -> choice`. Matching is scored as the share of correct pairs; essays carry no score in this report and are left out (a note says so). A student's last attempt in the file is used.
+
+## Known limits
+
+- Nothing has been tried on a live Moodle or Canvas site, or on real result exports.
+- Images and other files stored in Moodle are not carried over; `convert` says how many questions use them.
+- Numerical questions with several accepted answers, cloze and drag-and-drop questions are not supported (`--skip-unsupported` converts the rest).
+- Canvas files are written, not read; New Quizzes exports are not covered.
 
 ## Contributing
 

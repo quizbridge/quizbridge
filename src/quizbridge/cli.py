@@ -71,6 +71,10 @@ def _convert(src, dst, skip_unsupported=False):
         dst.write_bytes(out)
     else:
         dst.write_text(out, "utf-8")
+    files = sum("@@PLUGINFILE@@" in json.dumps(q) for q in bank["questions"])
+    if files:
+        print(f"{dst}: note: {files} question(s) use images or other files stored in Moodle; the files are not carried over",
+              file=sys.stderr)
     weighted = sum(bool(partial_credit(q)) for q in bank["questions"])
     if weighted and _ext(dst) not in (".json", ".gift", ".xml"):
         print(f"{dst}: note: {weighted} question(s) with partial credit or their own weights; {_ext(dst)} has no place for them, "
