@@ -4,6 +4,10 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## Unreleased
 
+- Added: Canvas can be read: quiz exports (`.zip`), course exports (`.imscc`) and single QTI files. Checked in CI against Canvas's own exporter code.
+- Added: a web page (`web/`) that converts and checks files in the browser, without uploading them. Tested in CI in a real browser.
+- Added: matching questions in Canvas files.
+- Added: `.txt` files are recognised by their content (Moodle saves GIFT as `.txt`), and `.xml` files as Moodle or Canvas; a ``` fence around pasted chatbot output is ignored.
 - Added: `quizbridge review` points out questions with writing flaws: the same answer marked right and wrong, a correct choice that is much longer or already in the question, "all of the above", an unmarked "not", repeated questions, and patterns in the key over the whole bank. `review_bank()` from Python.
 - Added: [docs/ai-questions.md](docs/ai-questions.md), a prompt and the steps from a chatbot to a Moodle or Canvas import file; `examples/ai-draft.json`.
 

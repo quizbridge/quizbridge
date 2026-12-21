@@ -31,7 +31,7 @@ no "all of the above" or "none of the above"; if a question asks for the excepti
 a mix of true and false answers; do not repeat the answer in the question.
 ````
 
-Save the answer as `quiz.json`, without the ``` lines some chatbots put around it.
+Save the answer as `quiz.json`.
 
 ## 2. Check it
 

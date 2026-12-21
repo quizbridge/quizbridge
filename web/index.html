@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quizbridge: move quiz questions between Moodle, Canvas and text</title>
+<meta name="description" content="Convert quiz questions between Moodle, Canvas, GIFT, Markdown and AI-written JSON, and check them for giveaways. Runs in your browser; the file stays on your computer.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@5/700.css">
+<style>
+/* An optical answer sheet: green "dropout" ink that scanners ignore, pencil for answers, red pen for remarks. */
+:root { --ink: #17683f; --band: #e4f2e8; --line: #8fc3a3; --pencil: #2e2f33; --red: #b8142c; --paper: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--pencil); font: 1.0625rem/1.5 "Atkinson Hyperlegible", Verdana, sans-serif; }
+main, header, footer { max-width: 54rem; margin: 0 auto; padding: 0 1.25rem; }
+header { padding-top: 2.5rem; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.9rem); line-height: 1.1; margin: 0 0 .75rem; max-width: 18ch; color: var(--ink); text-wrap: balance; }
+h2 { font-size: 1.3rem; margin: 0 0 .75rem; color: var(--ink); }
+p { margin: 0 0 .75rem; max-width: 65ch; }
+a { color: var(--ink); }
+section { border-top: 3px solid var(--ink); padding: 1.25rem 0 2.25rem; margin-top: 1.5rem; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+button, .file { font: inherit; font-weight: 700; color: #fff; background: var(--ink); border: 2px solid var(--ink); border-radius: 2rem; padding: .55rem 1.35rem; cursor: pointer; display: inline-block; }
+button.plain { background: none; color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; }
+#drop { background: var(--band); border: 2px dashed var(--line); padding: 1.5rem 1.25rem; }
+#drop.over { border-color: var(--ink); border-style: solid; }
+#drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#drop input:focus-visible + .file { outline: 3px solid var(--pencil); outline-offset: 2px; }
+#drop p:last-child { margin: .9rem 0 0; }
+textarea { width: 100%; min-height: 9rem; font: inherit; padding: .6rem; border: 2px solid var(--line); margin: .75rem 0; display: block; }
+#status { min-height: 1.5em; margin: .9rem 0 0; }
+.wrong { color: var(--red); font-weight: 700; }
+ul.remarks { color: var(--red); padding-left: 1.2rem; margin: 0 0 1rem; max-width: 70ch; }
+
+#sheet { list-style: none; margin: 1rem 0 0; padding: 0; border-block: 1px solid var(--line); }
+#sheet li { display: grid; grid-template-columns: 2.4rem minmax(9.5rem, auto) 1fr; gap: 0 1rem; align-items: start; padding: .4rem .6rem; }
+#sheet li:nth-child(odd) { background: var(--band); }
+#sheet .n { text-align: right; color: var(--ink); font-weight: 700; }
+#sheet .answer { overflow-wrap: anywhere; }
+#sheet .stem { min-width: 0; overflow-wrap: anywhere; }
+#sheet .remark { color: var(--red); display: block; }
+.b { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; margin-right: .22rem; border: 1.5px solid var(--ink); border-radius: 50%; font-size: .78rem; line-height: 1; color: var(--ink); background: var(--paper); }
+.b.on { background: var(--pencil); border-color: var(--pencil); color: #fff; font-weight: 700; }
+
+fieldset { border: 0; margin: 0 0 1.25rem; padding: 0; }
+legend { padding: 0; margin-bottom: .5rem; }
+fieldset label { display: flex; gap: .8rem; align-items: center; padding: .45rem .6rem; cursor: pointer; }
+fieldset label:nth-of-type(odd) { background: var(--band); }
+fieldset input { appearance: none; flex: none; width: 1.45rem; height: 1.45rem; margin: 0; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); cursor: pointer; }
+fieldset input:checked { background: var(--pencil); border-color: var(--pencil); }
+fieldset b { min-width: 8rem; }
+footer { padding-bottom: 3rem; font-size: 1rem; }
+@media (max-width: 40rem) {
+  #sheet li { grid-template-columns: 1.8rem 1fr; }
+  #sheet .stem { grid-column: 2; }
+  fieldset label { align-items: start; }
+  fieldset label span { display: flex; flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Take your quiz questions with you</h1>
+  <p>Move them between Moodle, Canvas and plain text, or bring in questions a chatbot wrote. You see the answer key and anything that gives an answer away before you import.</p>
+  <p><strong>Your file stays on your computer.</strong> The conversion runs inside this page; nothing is uploaded.</p>
+</header>
+<main>
+  <section>
+    <h2>1. Your questions</h2>
+    <div id="drop">
+      <input type="file" id="file" accept=".xml,.zip,.imscc,.gift,.txt,.json,.md,.qti">
+      <label class="file" for="file">Choose a file</label>
+      <button type="button" class="plain" id="paste">Paste text</button>
+      <button type="button" class="plain" id="example">Try an example</button>
+      <p>Or drop it here. Moodle: XML or GIFT export. Canvas: quiz export (.zip) or course export (.imscc).</p>
+    </div>
+    <form id="pasted" hidden>
+      <label for="text">Paste questions as GIFT, text2qti Markdown, or the JSON from <a href="https://github.com/tarisoy/quizbridge/blob/main/docs/ai-questions.md">our chatbot prompt</a>:</label>
+      <textarea id="text" spellcheck="false"></textarea>
+      <button>Read this text</button>
+    </form>
+    <p id="status" role="status">Getting ready (about 10 MB the first time)</p>
+  </section>
+
+  <section id="check" hidden>
+    <h2>2. Check them</h2>
+    <p id="summary"></p>
+    <div id="skippedbox" hidden><p class="wrong">These could not be read and will be missing:</p><ul class="remarks" id="skipped"></ul></div>
+    <ul class="remarks" id="general"></ul>
+    <p id="clean">No giveaways found. Whether each answer is <em>right</em> is for you to check: a filled circle is what the file calls correct.</p>
+    <ol id="sheet"></ol>
+    <p><button type="button" class="plain" id="more" hidden>Show all questions</button></p>
+  </section>
+
+  <section id="save" hidden>
+    <h2>3. Where do they go?</h2>
+    <form id="target">
+      <fieldset>
+        <legend>Fill in one circle:</legend>
+        <label><input type="radio" name="to" value=".xml" checked><span><b>Moodle</b> XML file, keeps the most</span></label>
+        <label><input type="radio" name="to" value=".zip"><span><b>Canvas</b> quiz package (.zip) for Classic Quizzes</span></label>
+        <label><input type="radio" name="to" value=".gift"><span><b>GIFT</b> text you can edit, for Moodle and others</span></label>
+        <label><input type="radio" name="to" value=".md"><span><b>Markdown</b> text2qti format</span></label>
+        <label><input type="radio" name="to" value=".json"><span><b>JSON</b> every detail, for programs and archives</span></label>
+      </fieldset>
+      <button id="download">Download</button>
+    </form>
+    <div id="done" role="status"></div>
+  </section>
+</main>
+<footer>
+  <p>Checked against the source code of Moodle and Canvas, but not yet tried on many real files: import into a test course first. If a file does not work, <a href="https://github.com/tarisoy/quizbridge/issues">tell us</a>, with the names and answers of students removed.</p>
+  <p>quizbridge is free and open source (MIT). <a href="https://github.com/tarisoy/quizbridge">Source code and command line version</a></p>
+</footer>
+
+<script type="text/python" id="glue">
+import json
+from collections import Counter
+
+from quizbridge.files import dump, load, losses
+from quizbridge.gift import slug
+from quizbridge.review import plain, review_bank
+from quizbridge.validate import validate_bank
+
+NAMES = {"single_choice": "single choice", "multiple_choice": "multiple choice", "true_false": "true or false",
+         "short_answer": "short answer", "numerical": "number", "matching": "matching", "essay": "essay"}
+bank = None
+
+
+def row(q):
+    if "choices" in q:
+        key = {"bubbles": [["ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26], c["correct"]] for i, c in enumerate(q["choices"])]}
+    elif q["type"] == "true_false":
+        key = {"bubbles": [["T", q["answer"]], ["F", not q["answer"]]]}
+    elif q["type"] == "numerical":
+        key = {"text": f"{q['answer']}" + (f" ± {q['tolerance']}" if q.get("tolerance") else "")}
+    else:
+        key = {"text": " / ".join(q["answers"]) if "answers" in q else f"{len(q['pairs'])} pairs" if "pairs" in q else "graded by you"}
+    return {"id": q["id"], "stem": plain(q["stem"]) or q.get("title", q["id"]), **key}
+
+
+def open_file(name, data):
+    global bank
+    bank, skipped = None, []
+    try:
+        found = load(name, bytes(data.to_py()), skipped)
+        errors = ["none of the questions could be read"] if isinstance(found, dict) and found.get("questions") == [] else validate_bank(found)
+    except ValueError as e:
+        errors = [str(e)]
+    if errors:
+        return json.dumps({"errors": errors[:10], "skipped": skipped})
+    bank = found
+    review = review_bank(bank)
+    single = {}
+    for f in review:
+        if len(f["questions"]) == 1:
+            single.setdefault(f["questions"][0], []).append(f["message"])
+    number = {q["id"]: n for n, q in enumerate(bank["questions"], 1)}
+    types = Counter(NAMES[q["type"]] for q in bank["questions"])
+    return json.dumps({
+        "title": bank["title"], "types": types.most_common(), "skipped": skipped,
+        "general": [f"{f['message']} (questions {', '.join(str(number[i]) for i in f['questions'])})"
+                    for f in review if len(f["questions"]) > 1],
+        "rows": [{**row(q), "remarks": single.get(q["id"], [])} for q in bank["questions"]]})
+
+
+def save(ext):
+    try:
+        data = dump(bank, ext)
+    except ValueError as e:
+        return json.dumps({"error": str(e)}), None
+    return json.dumps({"name": (slug(bank["title"]) or "quiz") + ext, "losses": losses(bank, ext)}), data
+</script>
+
+<script type="module">
+const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/";
+const NEXT = {
+  ".xml": "In Moodle: Question bank, Import, Moodle XML format.",
+  ".zip": "In Canvas: Settings, Import Course Content, QTI .zip file. The quiz arrives unpublished.",
+  ".gift": "In Moodle: Question bank, Import, GIFT format. You can edit the file with any text editor.",
+  ".md": "Edit it as text, then open it here again or use text2qti.",
+  ".json": "Open it here again whenever you need another format.",
+};
+const $ = (id) => document.getElementById(id);
+const say = (text, wrong) => { $("status").textContent = text; $("status").className = wrong ? "wrong" : ""; };
+const list = (el, items) => el.replaceChildren(...items.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+
+const ready = (async () => {
+  const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
+  const py = await loadPyodide({ indexURL: PYODIDE });
+  await py.loadPackage(["jsonschema"], { messageCallback: () => {} });
+  for (const wheel of ["markdown.whl", "quizbridge.whl"]) {
+    const answer = await fetch(wheel);
+    if (!answer.ok) throw new Error(wheel + " is missing");
+    py.unpackArchive(await answer.arrayBuffer(), "wheel");
+  }
+  py.runPython($("glue").textContent);
+  return py;
+})();
+ready.then(() => { if ($("check").hidden) say("Ready."); document.body.dataset.ready = "1"; },
+           (e) => { console.error(e); say("The converter could not be loaded. Check your connection, or whether your network blocks cdn.jsdelivr.net, then reload the page.", true); });
+
+async function open(name, bytes) {
+  say("Reading " + name);
+  let py;
+  try { py = await ready; } catch { return; }  // already reported
+  const r = JSON.parse(py.globals.get("open_file")(name, bytes));
+  $("done").replaceChildren();
+  $("check").hidden = $("save").hidden = Boolean(r.errors);
+  if (r.errors) {
+    say(name + ": " + r.errors.concat(r.skipped).slice(0, 10).join("; "), true);
+    return;
+  }
+  say("Read " + name + ".");
+  $("summary").textContent = `${r.rows.length} question${r.rows.length === 1 ? "" : "s"} in "${r.title}": ` + r.types.map(([t, n]) => `${n} ${t}`).join(", ") + ".";
+  $("skippedbox").hidden = !r.skipped.length;
+  list($("skipped"), r.skipped);
+  list($("general"), r.general);
+  $("clean").hidden = r.general.length > 0 || r.rows.some((q) => q.remarks.length);
+  const show = (rows) => $("sheet").replaceChildren(...rows.map(sheetRow));
+  show(r.rows.slice(0, 100));
+  $("more").hidden = r.rows.length <= 100;
+  $("more").onclick = () => { show(r.rows); $("more").hidden = true; };
+}
+
+function sheetRow(q, i) {
+  const li = document.createElement("li");
+  const add = (parent, cls, text) => parent.appendChild(Object.assign(document.createElement("span"), { className: cls, textContent: text }));
+  add(li, "n", i + 1);
+  const answer = add(li, "answer", q.text ?? "");
+  for (const [letter, on] of q.bubbles ?? []) add(answer, on ? "b on" : "b", letter);
+  if (q.bubbles) answer.setAttribute("aria-label", "Correct: " + q.bubbles.filter((b) => b[1]).map((b) => b[0]).join(", "));
+  if (q.bubbles) answer.setAttribute("role", "img");
+  const stem = add(li, "stem", q.stem);
+  for (const remark of q.remarks) add(stem, "remark", remark);
+  return li;
+}
+
+const openFile = async (file) => file && open(file.name, new Uint8Array(await file.arrayBuffer()));
+$("file").onchange = (e) => { openFile(e.target.files[0]); e.target.value = ""; };
+$("drop").ondragover = (e) => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = (e) => { e.preventDefault(); $("drop").classList.remove("over"); openFile(e.dataTransfer.files[0]); };
+$("paste").onclick = () => { $("pasted").hidden = false; $("text").focus(); };
+$("pasted").onsubmit = (e) => { e.preventDefault(); if ($("text").value.trim()) open("pasted.txt", new TextEncoder().encode($("text").value)); };
+$("example").onclick = async () => open("ai-draft.json", new Uint8Array(await (await fetch("ai-draft.json")).arrayBuffer()));
+
+$("target").onsubmit = async (e) => {
+  e.preventDefault();
+  const ext = new FormData(e.target).get("to");
+  const py = await ready;
+  const [info, data] = py.globals.get("save")(ext).toJs();
+  const r = JSON.parse(info);
+  const p = (text, cls = "") => Object.assign(document.createElement("p"), { textContent: text, className: cls });
+  if (r.error) { $("done").replaceChildren(p(r.error, "wrong")); return; }
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([data])), download: r.name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  $("done").replaceChildren(p(`Downloaded ${r.name}. ${NEXT[ext]}`), ...r.losses.map((t) => p("Not in the file: " + t + ".", "wrong")));
+};
+</script>
+</body>
+</html>

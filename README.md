@@ -2,11 +2,15 @@
 
 [![CI](https://github.com/tarisoy/quizbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/tarisoy/quizbridge/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/tarisoy/quizbridge/blob/main/LICENSE) ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
 
-Move quiz question banks between learning management systems without losing questions, and check them before you import.
+**A teacher's questions should outlive the system they were typed into.** quizbridge moves quiz questions between Moodle, Canvas, plain text and AI-written JSON, tells you what does not fit instead of dropping it silently, and shows what gives an answer away before students see it.
 
-For teachers, course teams and developers who have questions in one format (Moodle, GIFT, Markdown, JSON written by an AI tool) and need them in another, or who want to know which questions of a finished quiz worked.
+Three ways to use it:
 
-> Status: early development (0.1). Works and is tested: common schema and validator; GIFT, Moodle XML and text2qti Markdown in both directions; Canvas QTI 1.2 (.zip) out; item analysis from CSV, Canvas and Moodle result exports. GIFT and Moodle XML output is checked in CI against the importer code of Moodle itself; nothing has been tried on a live Moodle or Canvas site yet — see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution.
+- **In the browser:** a [web page](https://github.com/tarisoy/quizbridge/blob/main/web/index.html) for people who do not use a command line. The conversion runs inside the page, so the file never leaves the computer. (Not online yet; it will be published with the next release.)
+- **On the command line:** see below.
+- **From Python:** `from quizbridge import validate_bank, review_bank`.
+
+> Status: early development (0.1). What we write is read by the importer code of Moodle itself in CI, and what Canvas's own exporter code writes is read by us, with thousands of random questions each. Nothing has been tried on a live Moodle or Canvas site yet — see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
 
 ## Quick start
 
@@ -37,7 +41,7 @@ A question with two right answers where only one is allowed, a repeated id or a 
 
 ## Why
 
-Every LMS speaks a slightly different quiz format: Canvas QTI 1.2, QTI 2.1/3.0, Moodle XML, GIFT, Markdown-based text formats, and the JSON that AI tools produce. Most existing converters handle one direction for one LMS. quizbridge reads each format into **one open, validated schema** and writes from it — the pandoc model, for assessments.
+Every LMS speaks a slightly different quiz format: Canvas QTI 1.2, QTI 2.1/3.0, Moodle XML, GIFT, Markdown-based text formats, and the JSON that AI tools produce. Most existing converters handle one direction for one LMS. quizbridge reads each format into **one open, validated schema** and writes from it — the pandoc model, for assessments. With one format per side, every new reader reaches all the writers at once.
 
 | Format | Read | Write |
 |---|---|---|
@@ -45,7 +49,7 @@ Every LMS speaks a slightly different quiz format: Canvas QTI 1.2, QTI 2.1/3.0, 
 | GIFT | yes | yes |
 | Moodle XML | yes | yes |
 | text2qti Markdown | yes | yes, except matching |
-| Canvas QTI 1.2 (`.zip`, `.qti.xml`) | planned | yes, except matching |
+| Canvas Classic Quizzes, QTI 1.2 (`.zip`, `.qti.xml`; course exports `.imscc`) | yes (new since 0.1.0) | yes |
 | QTI 2.1 / 3.0 | planned | planned |
 
 ## Question types
@@ -68,6 +72,7 @@ quizbridge convert bank.gift bank.xml                    # GIFT -> Moodle XML
 quizbridge convert bank.xml bank.md                      # Moodle XML -> text2qti Markdown
 quizbridge convert bank.md quiz.qti.xml                  # -> Canvas QTI 1.2 assessment XML
 quizbridge convert bank.md quiz.zip                      # -> Canvas import package (Classic Quizzes)
+quizbridge convert canvas_export.zip bank.xml            # Canvas quiz export -> Moodle XML
 quizbridge convert export.xml bank.json --skip-unsupported   # leave out cloze, drag-and-drop, ...; lists each one
 ```
 
@@ -77,9 +82,10 @@ quizbridge convert export.xml bank.json --skip-unsupported   # leave out cloze, 
 - **GIFT:** ids and tags are written as `// [id:...] [tag:...]`, which Moodle imports; points, case sensitivity and a few other fields have no syntax and go in a `// @quizbridge {...}` comment line that Moodle ignores, so a quizbridge → GIFT → quizbridge round trip loses nothing.
 - **Partial credit:** choices and answers worth only part of the credit are not treated as correct; their weight is kept in `metadata.partial_credit` and written back to GIFT and Moodle XML, as are the weights of multiple-answer questions that do not use the default (right choices share 100%, wrong ones share −100%). Markdown and Canvas have no place for such weights; `convert` says so when it happens.
 - **Markdown** follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`.
-- **Canvas:** the QTI writer follows the structure text2qti generates; `.zip` adds the manifest and Canvas quiz settings (unpublished quiz, one attempt). It renders Markdown to HTML and does not support matching questions yet. Not tested on a live import yet.
+- **Canvas, writing:** follows the structure text2qti generates, and Canvas's own exporter for matching questions; `.zip` adds the manifest and Canvas quiz settings (unpublished quiz, one attempt). It renders Markdown to HTML; tags, shuffling, case sensitivity and grader notes have no place in it. Not tested on a live import yet.
+- **Canvas, reading:** quiz exports, question banks and course exports of Classic Quizzes; several quizzes become one bank with the quiz title as a tag. Formula, fill-in-several-blanks, drop-down and file upload questions are not supported (`--skip-unsupported` lists them). Texts keep their HTML where they need it.
 
-`tools/check_moodle.py` writes 3,000 random questions and compares them with what Moodle's own importer classes read.
+`tools/check_moodle.py` writes 3,000 random questions and compares them with what Moodle's own importer classes read. `tools/check_canvas.py` goes the other way: Canvas's own exporter code writes about 1,900 questions, and we compare what we read.
 
 ### From Python
 
@@ -151,10 +157,10 @@ The report may be in any language (columns are recognised by their order, true/f
 ## Known limits
 
 - Nothing has been tried on a live Moodle or Canvas site, or on real result exports.
-- Images and other files stored in Moodle are not carried over; `convert` says how many questions use them.
+- Images and other files stored in Moodle or Canvas are not carried over; `convert` says how many questions use them.
 - Numerical questions with several accepted answers, cloze and drag-and-drop questions are not supported (`--skip-unsupported` converts the rest).
 - `review` has been tried on our own examples and on the example questions in Moodle's source code, not on a large real bank; how often its findings are useful is not measured.
-- Canvas files are written, not read; New Quizzes exports are not covered.
+- Exports of Canvas New Quizzes may differ from what we read; they were not checked.
 
 ## Contributing
 
