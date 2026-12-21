@@ -9,6 +9,15 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-22 — For people without a command line (branch `for-everyone`)
+
+- Purpose written down in `ROADMAP.md`; the web page and the Canvas reader follow from it.
+- `canvas_read.py`: written from `lib/cc/qti/qti_items.rb` and `qti_generator.rb` of instructure/canvas-lms. `tools/check_canvas.py` + `tools/canvas_export.rb` run that exporter file itself (Ruby, small stand-ins for Rails and the builder gem) on the sample bank and about 1,900 random questions: 0 differences. The package layout is only covered by hand-made test files.
+- `files.py`: reading and writing by file name, shared by the command line and the web page.
+- `web/index.html`: Pyodide from jsDelivr, our wheel and Markdown's next to the page (`tools/build_site.py`); `tools/check_site.py` uses it in Chrome (example, every download read back, pasted text, an error, phone width, nothing sent).
+- `pages.yml` publishes the page with a release. Needs the owner: Settings > Pages > Source: GitHub Actions.
+- Known gaps: no real export tried; New Quizzes exports not checked; images not carried over.
+
 ## 2026-12-22 — Question review (branch `question-review`)
 
 - 0.1.0 is released (PyPI, GitHub).

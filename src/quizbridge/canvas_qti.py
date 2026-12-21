@@ -7,7 +7,9 @@ generates for Canvas Classic Quizzes. Question text is Markdown rendered to HTML
 write_canvas_package() wraps it in the .zip Canvas imports.
 
 Not written (no Canvas equivalent here): tags, metadata, grader_info,
-case_sensitive (Canvas short answers ignore case), shuffle, matching questions.
+case_sensitive (Canvas short answers ignore case), shuffle.
+
+Matching questions follow Canvas's own exporter (lib/cc/qti/qti_items.rb); text2qti has none.
 """
 import datetime
 import hashlib
@@ -17,12 +19,14 @@ import zipfile
 
 import markdown as md
 
+from quizbridge.review import plain
+
 NS = "http://www.imsglobal.org/xsd/ims_qtiasiv1p2"
 XSI = "http://www.w3.org/2001/XMLSchema-instance"
 TYPES = {
     "single_choice": "multiple_choice_question", "true_false": "true_false_question",
     "multiple_choice": "multiple_answers_question", "short_answer": "short_answer_question",
-    "numerical": "numerical_question", "essay": "essay_question",
+    "numerical": "numerical_question", "essay": "essay_question", "matching": "matching_question",
 }
 
 
@@ -81,8 +85,6 @@ def write_canvas_qti(bank, ident="quizbridge_assessment"):
 
 def _item(section, q):
     t = q["type"]
-    if t not in TYPES:
-        raise CanvasQTIError(f"question {q['id']!r}: {t} questions are not supported in Canvas QTI yet")
     qid = f"qb_{q['id']}"
     choices = _choices(q)
     cid = {c["id"]: f"{qid}_{c['id']}" for c in choices}
@@ -94,6 +96,10 @@ def _item(section, q):
         answer_ids = ",".join(f"{qid}_a{i}" for i in range(len(q["answers"])))
     elif t == "numerical":
         answer_ids = f"{qid}_num"
+    elif t == "matching":
+        answer_ids = ",".join(f"{qid}_p{i}" for i in range(len(q["pairs"])))
+        texts = dict.fromkeys([p["match"] for p in q["pairs"]] + q.get("distractors", []))
+        matches = {text: f"{qid}_m{i}" for i, text in enumerate(texts)}
     else:
         answer_ids = ""
     _meta_fields(_sub(item, "itemmetadata"), [
@@ -111,6 +117,13 @@ def _item(section, q):
         render = _sub(lid, "render_choice")
         for c in choices:
             _material(_sub(render, "response_label", ident=cid[c["id"]]), c["text"])
+    elif t == "matching":
+        for i, p in enumerate(q["pairs"]):
+            lid = _sub(pres, "response_lid", ident=f"response_{qid}_p{i}")
+            _material(lid, p["prompt"])
+            render = _sub(lid, "render_choice")
+            for text, ident in matches.items():  # Canvas shows these in a drop-down: plain text only
+                _sub(_sub(_sub(render, "response_label", ident=ident), "material"), "mattext", plain(text))
     else:
         rs = _sub(pres, "response_str", ident="response1", rcardinality="Single")
         fib = _sub(rs, "render_fib", **({"fibtype": "Decimal"} if t == "numerical" else {}))
@@ -139,7 +152,13 @@ def _item(section, q):
             _sub(cv, "varequal", cid[c["id"]], respident="response1")
             show(rc, f"{cid[c['id']]}_fb")
 
-    if t != "essay":
+    if t == "matching":  # each pair is worth its share; Canvas shows no correct/incorrect feedback here
+        share = f"{100 / len(q['pairs']):.2f}"
+        for i, p in enumerate(q["pairs"]):
+            rc = _sub(proc, "respcondition")
+            _sub(_sub(rc, "conditionvar"), "varequal", matches[p["match"]], respident=f"response_{qid}_p{i}")
+            _sub(rc, "setvar", share, varname="SCORE", action="Add")
+    elif t != "essay":
         rc, cv = condition("No")
         if t in ("single_choice", "true_false"):
             right = next(c for c in choices if c["correct"])

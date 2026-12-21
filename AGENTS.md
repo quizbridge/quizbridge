@@ -16,6 +16,7 @@ Every change must keep `pytest -q` green. Add a failing test first when fixing a
 - `src/quizbridge/schema/question-bank.schema.json` — the common format (JSON Schema 2020-12); `validate.py` adds uniqueness rules.
 - `gift.py`, `moodle_xml.py`, `markdown.py` — readers and writers; `canvas_qti.py` — Canvas QTI 1.2 writer and .zip package.
 - `item_analysis.py` — scoring and classical test statistics; `lms_results.py` — Canvas and Moodle result exports.
+- `canvas_read.py` — Canvas reader; `files.py` — read and write by file name, used by `cli.py` and `web/index.html`.
 - `review.py` — writing flaws in valid banks (rules only).
 - `cli.py` — `validate`, `review`, `convert` (by file extension), `analyze`.
 - `examples/` — the 20-question sample bank and simulated responses; `tests/fixtures/` — hand-written files.

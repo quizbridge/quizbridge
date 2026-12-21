@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from quizbridge.canvas_qti import CanvasQTIError, write_canvas_qti
+from quizbridge.canvas_qti import write_canvas_qti
 from quizbridge.cli import main
 
 ROOT = Path(__file__).parent.parent
@@ -94,9 +94,18 @@ def test_essay_has_no_scoring(items):
     assert item.find(".//q:respcondition/q:conditionvar/q:other", NS) is not None
 
 
-def test_matching_is_rejected():
-    with pytest.raises(CanvasQTIError, match="matching"):
-        write_canvas_qti(SAMPLE)
+def test_matching():
+    q = next(q for q in SAMPLE["questions"] if q["type"] == "matching")
+    item = ET.fromstring(write_canvas_qti({**SAMPLE, "questions": [q]})).find(".//q:item", NS)
+    assert meta(item, "question_type") == "matching_question"
+    lids = item.findall(".//q:response_lid", NS)
+    assert len(lids) == len(q["pairs"])
+    options = {l.get("ident"): l.find(".//q:mattext", NS).text for l in lids[0].iterfind(".//q:response_label", NS)}
+    assert list(options.values()) == list(dict.fromkeys([p["match"] for p in q["pairs"]] + q.get("distractors", [])))
+    right = [options[v.text] for v in item.iterfind(".//q:respcondition/q:conditionvar/q:varequal", NS)]
+    assert right == [p["match"] for p in q["pairs"]]
+    shares = [float(s.text) for s in item.iterfind(".//q:setvar", NS)]
+    assert sum(shares) == pytest.approx(100, abs=0.05)
 
 
 def test_cli_writes_qti(tmp_path):
@@ -104,7 +113,6 @@ def test_cli_writes_qti(tmp_path):
     src.write_text(json.dumps(NO_MATCHING), "utf-8")
     assert main(["convert", str(src), str(out)]) == 0
     assert len(ET.parse(out).getroot().findall(".//q:item", NS)) == 18
-    assert main(["convert", str(ROOT / "examples" / "sample-bank.json"), str(tmp_path / "x.qti.xml")]) == 1
 
 
 def test_package_layout_and_references(tmp_path):

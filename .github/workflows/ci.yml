@@ -34,6 +34,39 @@ jobs:
           git -C "$RUNNER_TEMP/moodle" sparse-checkout set --no-cone /public/question/format.php /public/question/format/ /public/lib/xmlize.php /public/lib/classes/xml_parser.php /public/lib/classes/exception/
       - run: python tools/check_moodle.py "$RUNNER_TEMP/moodle"
 
+  # What Canvas's own exporter code writes is read back.
+  canvas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test]"
+      - name: Get Canvas's exporter
+        run: |
+          git clone --quiet --depth 1 --filter=blob:none --sparse https://github.com/instructure/canvas-lms "$RUNNER_TEMP/canvas"
+          git -C "$RUNNER_TEMP/canvas" sparse-checkout set --no-cone /lib/cc/qti/
+      - run: python tools/check_canvas.py "$RUNNER_TEMP/canvas"
+
+  # The web page, used in a real browser with Pyodide from its CDN.
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e . playwright
+      - run: python tools/build_site.py site
+      - run: python tools/check_site.py site screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/
+          retention-days: 7
+
   # The package as users get it: built, checked for PyPI, installed and run outside the source folder.
   package:
     runs-on: ubuntu-latest
