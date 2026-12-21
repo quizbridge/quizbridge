@@ -1,4 +1,5 @@
 import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -129,3 +130,37 @@ def test_cli_convert_xml(tmp_path):
     assert main(["convert", str(ROOT / "examples" / "sample-bank.json"), str(xml)]) == 0
     assert main(["convert", str(xml), str(back)]) == 0
     assert json.loads(back.read_text("utf-8")) == SAMPLE
+
+
+WEIGHTS = """<quiz>
+<question type="multichoice"><name><text>no-penalty</text></name><questiontext><text>Pick two</text></questiontext><single>false</single>
+<answer fraction="50"><text>A</text></answer><answer fraction="50"><text>B</text></answer><answer fraction="0"><text>C</text></answer></question>
+<question type="multichoice"><name><text>half</text></name><questiontext><text>Best one</text></questiontext><single>true</single>
+<answer fraction="100"><text>A</text></answer><answer fraction="50"><text>B</text></answer><answer fraction="0"><text>C</text></answer></question>
+<question type="shortanswer"><name><text>short</text></name><questiontext><text>Symbol?</text></questiontext>
+<answer fraction="100"><text>Au</text></answer><answer fraction="33.33333"><text>Gold</text></answer></question></quiz>"""
+
+
+def _fractions(xml):
+    return [[float(a.get("fraction")) for a in q.findall("answer")] for q in ET.fromstring(xml).findall("question")]
+
+
+def test_scoring_survives_conversion():
+    expected = [[50, 50, 0], [100, 50, 0], [100, 33.33333]]
+    bank = read_moodle_xml(WEIGHTS)
+    assert _fractions(write_moodle_xml(bank)) == expected
+    foreign_gift = "\n".join(line for line in write_gift(bank).splitlines() if not line.startswith("//"))
+    assert _fractions(write_moodle_xml(read_gift(foreign_gift))) == expected
+
+
+def test_kept_weights_never_override_an_edited_key():
+    bank = read_moodle_xml(WEIGHTS)
+    for c, right in zip(bank["questions"][0]["choices"], (False, True, True)):
+        c["correct"] = right
+    assert _fractions(write_moodle_xml(bank))[0] == [-100, 50, 50]
+
+
+def test_convert_says_when_weights_are_lost(tmp_path, capsys):
+    (tmp_path / "bank.xml").write_text(WEIGHTS)
+    assert main(["convert", str(tmp_path / "bank.xml"), str(tmp_path / "bank.md")]) == 0
+    assert "3 question(s) with partial credit" in capsys.readouterr().err

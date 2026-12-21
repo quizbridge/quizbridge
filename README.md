@@ -1,32 +1,35 @@
 # quizbridge
 
-[![CI](https://github.com/tarisoy/quizbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/tarisoy/quizbridge/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+[![CI](https://github.com/tarisoy/quizbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/tarisoy/quizbridge/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/tarisoy/quizbridge/blob/main/LICENSE) ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
 
 Move quiz question banks between learning management systems without losing questions, and check them before you import.
 
-> Status: early development (0.0.x), not on PyPI yet. Works and is tested: common schema and validator; GIFT, Moodle XML and text2qti Markdown in both directions; Canvas QTI 1.2 (.zip) out; item analysis from CSV, Canvas and Moodle result exports. GIFT and Moodle XML output is checked in CI against the importer code of Moodle itself; nothing has been tried on a live Moodle or Canvas site yet — see [docs/PROGRESS.md](docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution.
+> Status: early development (0.1). Works and is tested: common schema and validator; GIFT, Moodle XML and text2qti Markdown in both directions; Canvas QTI 1.2 (.zip) out; item analysis from CSV, Canvas and Moodle result exports. GIFT and Moodle XML output is checked in CI against the importer code of Moodle itself; nothing has been tried on a live Moodle or Canvas site yet — see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution.
 
 ## Why
 
 Every LMS speaks a slightly different quiz format: Canvas QTI 1.2, QTI 2.1/3.0, Moodle XML, GIFT, Markdown-based text formats, and the JSON that AI tools produce. Most existing converters handle one direction for one LMS. quizbridge reads every format into **one open, validated schema** and writes any format back out — the pandoc model, for assessments.
 
-Planned:
-
-- Readers and writers: Markdown (text2qti-compatible), Moodle XML, GIFT, Canvas QTI 1.2, QTI 2.1 / 3.0
-- Round-trip tests for every format, plus import checks against real LMS instances
-- A JSON Schema that language models can target directly
-- Item analysis from LMS result exports (difficulty, discrimination, distractor analysis, reliability)
+| Format | Read | Write |
+|---|---|---|
+| JSON (the common schema) | yes | yes |
+| GIFT | yes | yes |
+| Moodle XML | yes | yes |
+| text2qti Markdown | yes | yes, except matching |
+| Canvas QTI 1.2 (`.zip`, `.qti.xml`) | planned | yes, except matching |
+| QTI 2.1 / 3.0 | planned | planned |
 
 ## Question types
 
 `single_choice`, `multiple_choice`, `true_false`, `short_answer`, `numerical`, `matching`, `essay`
 
-The schema is in [`src/quizbridge/schema/question-bank.schema.json`](src/quizbridge/schema/question-bank.schema.json); a 20-question example covering every type is in [`examples/sample-bank.json`](examples/sample-bank.json).
+The schema is in [`src/quizbridge/schema/question-bank.schema.json`](https://github.com/tarisoy/quizbridge/blob/main/src/quizbridge/schema/question-bank.schema.json); a 20-question example covering every type is in [`examples/sample-bank.json`](https://github.com/tarisoy/quizbridge/blob/main/examples/sample-bank.json).
 
 ## Usage
 
 ```bash
-pip install git+https://github.com/tarisoy/quizbridge
+pip install quizbridge
+git clone https://github.com/tarisoy/quizbridge && cd quizbridge   # only for the example files
 quizbridge validate examples/sample-bank.json
 quizbridge convert examples/sample-bank.json bank.gift   # JSON -> GIFT
 quizbridge convert bank.gift bank.json                   # GIFT -> JSON
@@ -37,7 +40,7 @@ quizbridge convert bank.md quiz.zip                      # -> Canvas import pack
 quizbridge convert export.xml bank.json --skip-unsupported   # leave out cloze, drag-and-drop, ...; lists each one
 ```
 
-Moodle XML stores ids, points, tags, case sensitivity and grader info natively. In GIFT, ids and tags are written as `// [id:...] [tag:...]`, which Moodle imports; points, case sensitivity and a few other fields have no syntax and go in a `// @quizbridge {...}` comment line that Moodle ignores, so a quizbridge → GIFT → quizbridge round trip loses nothing. Choices and answers worth only part of the credit are not treated as correct; their weight is kept in `metadata.partial_credit` (writers do not use it yet). The Markdown format follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`. The Canvas QTI writer follows the structure text2qti generates; `.zip` adds the manifest and Canvas quiz settings (unpublished quiz, one attempt). It renders Markdown to HTML and does not support matching questions yet. `tools/check_moodle.py` writes 3,000 random questions and compares them with what Moodle's own importer classes read; the Canvas formats have not been tested on a live import yet.
+Moodle XML stores ids, points, tags, case sensitivity and grader info natively. In GIFT, ids and tags are written as `// [id:...] [tag:...]`, which Moodle imports; points, case sensitivity and a few other fields have no syntax and go in a `// @quizbridge {...}` comment line that Moodle ignores, so a quizbridge → GIFT → quizbridge round trip loses nothing. Choices and answers worth only part of the credit are not treated as correct; their weight is kept in `metadata.partial_credit` and written back to GIFT and Moodle XML, as are the weights of multiple-answer questions that do not use the default (right choices share 100%, wrong ones share −100%). Markdown and Canvas have no place for such weights; `convert` says so when it happens. The Markdown format follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`. The Canvas QTI writer follows the structure text2qti generates; `.zip` adds the manifest and Canvas quiz settings (unpublished quiz, one attempt). It renders Markdown to HTML and does not support matching questions yet. `tools/check_moodle.py` writes 3,000 random questions and compares them with what Moodle's own importer classes read; the Canvas formats have not been tested on a live import yet.
 
 ```python
 from quizbridge import validate_bank
@@ -72,7 +75,7 @@ The report may be in any language (columns are recognised by their order, true/f
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/tarisoy/quizbridge/blob/main/CONTRIBUTING.md). Security issues: [SECURITY.md](https://github.com/tarisoy/quizbridge/blob/main/SECURITY.md).
 
 ## License
 

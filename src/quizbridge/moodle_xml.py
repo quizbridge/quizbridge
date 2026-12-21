@@ -9,7 +9,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 
-from quizbridge.gift import choice_id, slug
+from quizbridge.gift import choice_id, choice_weights, partial_credit, slug, uneven_weights
 
 META = "quizbridge "
 TYPES = {
@@ -88,15 +88,9 @@ def _write_question(q):
         ET.SubElement(el, "single").text = "true" if t == "single_choice" else "false"
         if "shuffle" in q:
             ET.SubElement(el, "shuffleanswers").text = "true" if q["shuffle"] else "false"
-        k = sum(c["correct"] for c in q["choices"])
-        n = len(q["choices"])
-        for c in q["choices"]:
-            if t == "single_choice":
-                frac = 100 if c["correct"] else 0
-            else:
-                frac = 100 / k if c["correct"] else -100 / (n - k)
+        for c, weight in zip(q["choices"], choice_weights(q)):
             a = _text(el, "answer", c["text"])
-            a.set("fraction", f"{round(frac, 5):g}")
+            a.set("fraction", f"{round(weight, 5):.8g}")
             if "feedback" in c:
                 _text(a, "feedback", c["feedback"])
     elif t == "true_false":
@@ -112,6 +106,8 @@ def _write_question(q):
             ET.SubElement(el, "usecase").text = "1" if q["case_sensitive"] else "0"
         for ans in q["answers"]:
             _text(el, "answer", ans).set("fraction", "100")
+        for ans, weight in partial_credit(q).items():
+            _text(el, "answer", ans).set("fraction", f"{round(weight, 5):.8g}")
     elif t == "numerical":
         a = ET.SubElement(el, "answer", {"fraction": "100"})
         ET.SubElement(a, "text").text = _num(q["answer"])
@@ -212,7 +208,7 @@ def _read_question(el, n):
             fb[key] = v.strip()
     fb.update(meta.get("feedback", {}))
     answers = el.findall("answer")
-    partial = {}  # half-right answers are not right answers; keep their weight visible
+    partial = {}  # half-right answers are not right answers; keep their weight
 
     if mtype == "multichoice":
         single = (_get(el, "single") or "true").strip().lower() in ("true", "1")
@@ -226,12 +222,11 @@ def _read_question(el, n):
             fraction = float(a.get("fraction", "0"))
             c = {"id": ids[i] if ids else choice_id(i), "text": (_get(a, "text") or "").strip(),
                  "correct": fraction >= 100 if single else fraction > 0}
-            if single and 0 < fraction < 100:
-                partial[c["id"]] = fraction
             f = _get(a, "feedback/text")
             if f and f.strip():
                 c["feedback"] = f.strip()
             q["choices"].append(c)
+        partial = uneven_weights(q, [float(a.get("fraction", "0")) for a in answers])
     elif mtype == "truefalse":
         q["type"] = "true_false"
         for a in answers:

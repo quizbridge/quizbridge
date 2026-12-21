@@ -9,6 +9,12 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-22 — Ready for 0.1.0 (branch `release-0.1.0`)
+
+- Answer weights survive GIFT and Moodle XML: `choice_weights()` / `uneven_weights()` in `gift.py`; `tools/check_moodle.py` compares every weight. Found by converting a Moodle question with 0% for wrong choices: it came out with −100%. Kept weights are ignored when they contradict the key (`correct` edited afterwards).
+- PyPI pending publisher registered by the owner's account `tarisoy` (workflow `release.yml`, environment `pypi`). CI job `package` builds, checks and installs the wheel. `release.yml` stops when the tag and the package version differ.
+- Next: owner approves tag `v0.1.0`.
+
 ## 2026-12-21 — Correctness round (branch `correctness-round`)
 
 Method: probe every module for wrong results, confirm each against the source code of Moodle or Canvas, then fix with a test that fails on the old code. See CHANGELOG for the list.
@@ -21,7 +27,7 @@ Method: probe every module for wrong results, confirm each against the source co
 Known gaps:
 - Moodle accepts only certain answer weights: a multiple-answer question with more than 10 right (or 10 wrong) choices is refused by its importer.
 - Numerical questions with several accepted answers have no place in the schema.
-- `metadata.partial_credit` is not written back. Canvas import still untested on a live site.
+- Canvas import still untested on a live site.
 
 ## 2026-12-20 — account renamed to `tarisoy`
 

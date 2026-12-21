@@ -2,10 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/) once it reaches 0.1.0.
 
-## Unreleased
+## 0.1.0
 
-First public development version. See [docs/PROGRESS.md](docs/PROGRESS.md) for details and known gaps.
+First release on PyPI. See [docs/PROGRESS.md](docs/PROGRESS.md) for details and known gaps.
 
+- Fixed: converting Moodle to Moodle changed the scoring: a multiple-answer question without a penalty for wrong choices (0%) came out with one (up to −100%), and partial credit was dropped. The weights are now kept and written back.
 - Fixed: a half-right choice (`~%50%` in GIFT, `fraction="50"` in Moodle XML) was read as a correct answer.
 - Fixed: `3,14` in a Moodle export was scored as 3; one non-numeric answer or one skipped Canvas question stopped the whole analysis; all students of an anonymous Canvas quiz were counted as one; choices containing `,` or `; ` were not recognised.
 - Fixed: an unknown choice id in a response table was silently scored 0 (now an error); upper/lower groups depended on row order when totals were tied.

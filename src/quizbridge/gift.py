@@ -99,7 +99,41 @@ def slug(text):
 
 
 def _weight(x):
-    return f"{round(x, 5):g}"
+    return f"{round(x, 5):.8g}"
+
+
+def partial_credit(q):
+    """Weights in percent kept by the readers (by choice id, or by answer text for short answers)."""
+    return q.get("metadata", {}).get("partial_credit", {})
+
+
+def even_weights(q):
+    """Right choices share 100%, wrong ones share -100% (one answer only: 100 and 0)."""
+    choices = q["choices"]
+    if q["type"] == "single_choice":
+        return [100 if c["correct"] else 0 for c in choices]
+    k = sum(c["correct"] for c in choices)
+    return [100 / k if c["correct"] else -100 / (len(choices) - k) for c in choices]
+
+
+def choice_weights(q):
+    """What each choice is worth in percent: the kept weights where they fit the key, else even ones."""
+    kept, even = partial_credit(q), even_weights(q)
+    if q["type"] == "single_choice":
+        return [100 if c["correct"] else kept.get(c["id"], 0) for c in q["choices"]]
+    if all(c["id"] in kept and (kept[c["id"]] > 0) == c["correct"] for c in q["choices"]):
+        return [kept[c["id"]] for c in q["choices"]]
+    return even
+
+
+def uneven_weights(q, weights):
+    """Weights a reader must keep, by choice id; empty when the even ones say the same."""
+    ids = [c["id"] for c in q["choices"]]
+    if q["type"] == "single_choice":
+        return {i: w for i, w in zip(ids, weights) if 0 < w < 100}
+    if not any(c["correct"] for c in q["choices"]) or all(abs(a - b) < 0.01 for a, b in zip(weights, even_weights(q))):
+        return {}
+    return dict(zip(ids, weights))
 
 
 # ---------------------------------------------------------------- writer
@@ -127,17 +161,14 @@ def write_gift(bank):
 def _answers(q):
     t = q["type"]
     if t in ("single_choice", "multiple_choice"):
-        choices = q["choices"]
-        k = sum(c["correct"] for c in choices)
         out = []
-        for c in choices:
-            if t == "single_choice":
-                # a wrong choice that itself starts with %50% needs an explicit weight in front
-                prefix = "=" if c["correct"] else "~%0%" if WEIGHT.match(c["text"]) else "~"
-            elif c["correct"]:
-                prefix = f"~%{_weight(100 / k)}%"
+        for c, w in zip(q["choices"], choice_weights(q)):
+            if t == "single_choice" and c["correct"]:
+                prefix = "="
+            elif t == "single_choice" and not w and not WEIGHT.match(c["text"]):
+                prefix = "~"  # a wrong choice that itself starts with %50% needs an explicit weight in front
             else:
-                prefix = f"~%{_weight(-100 / (len(choices) - k))}%"
+                prefix = f"~%{_weight(w)}%"
             fb = f"#{_esc_formatted(c['feedback'])}" if "feedback" in c else ""
             out.append(prefix + _esc_formatted(c["text"]) + fb)
         return " ".join(out)
@@ -149,9 +180,11 @@ def _answers(q):
             tail = f"#{_esc_formatted(fb.get('incorrect', ''))}#{_esc_formatted(fb.get('correct', ''))}"
         return ("TRUE" if q["answer"] else "FALSE") + tail
     if t == "short_answer":
-        if any("->" in a for a in q["answers"]):
+        partial = partial_credit(q)
+        if any("->" in a for a in [*q["answers"], *partial]):
             raise GiftError(f"question {q['id']!r}: GIFT reads short answers containing '->' as matching pairs")
-        return " ".join("=" + ("%100%" if WEIGHT.match(a) else "") + _esc_formatted(a) for a in q["answers"])
+        out = ["=" + ("%100%" if WEIGHT.match(a) else "") + _esc_formatted(a) for a in q["answers"]]
+        return " ".join(out + [f"=%{_weight(w)}%{_esc_formatted(a)}" for a, w in partial.items()])
     if t == "numerical":
         tol = q.get("tolerance", 0)
         return "#" + _num(q["answer"]) + (f":{_num(tol)}" if tol else "")
@@ -352,7 +385,7 @@ def _parse_answers(q, block, feedback, number):
 
     # As in Moodle: any "=" among "~" means one right answer; only weights means several.
     single = is_choice and any(m == "=" for m, _ in tokens)
-    choices, partial = [], {}
+    choices, weights = [], []
     for i, (marker, text) in enumerate(tokens):
         w = None if is_choice and marker == "=" else WEIGHT.match(text)
         weight = float(w.group(1)) if w else (0.0 if is_choice and marker != "=" else 100.0)
@@ -364,14 +397,15 @@ def _parse_answers(q, block, feedback, number):
         if fb and "#".join(fb).strip():
             c["feedback"] = _text("#".join(fb))
         choices.append(c)
-        if (single or not is_choice) and 0 < weight < 100:
-            partial[c["id"] if is_choice else c["text"]] = weight
+        weights.append(weight)
 
-    if partial:  # half-right answers are not right answers; keep their weight visible
-        q["metadata"] = {"partial_credit": partial}
     if is_choice:
         q["type"] = "single_choice" if single else "multiple_choice"
         q["choices"] = choices
+        partial = uneven_weights(q, weights)
     else:
         q["type"] = "short_answer"
         q["answers"] = [c["text"] for c in choices if c["correct"]]
+        partial = {c["text"]: w for c, w in zip(choices, weights) if 0 < w < 100}
+    if partial:  # half-right answers are not right answers; keep their weight
+        q["metadata"] = {"partial_credit": partial}

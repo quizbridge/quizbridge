@@ -33,3 +33,25 @@ jobs:
           git clone --quiet --depth 1 --branch MOODLE_501_STABLE --filter=blob:none --sparse https://github.com/moodle/moodle "$RUNNER_TEMP/moodle"
           git -C "$RUNNER_TEMP/moodle" sparse-checkout set --no-cone /public/question/format.php /public/question/format/ /public/lib/xmlize.php /public/lib/classes/xml_parser.php /public/lib/classes/exception/
       - run: python tools/check_moodle.py "$RUNNER_TEMP/moodle"
+
+  # The package as users get it: built, checked for PyPI, installed and run outside the source folder.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - run: pip install dist/*.whl
+      - working-directory: ${{ runner.temp }}
+        run: |
+          E="$GITHUB_WORKSPACE/examples"
+          quizbridge validate "$E/sample-bank.json"
+          quizbridge convert "$E/sample-bank.json" bank.gift
+          quizbridge convert bank.gift bank.xml
+          quizbridge convert bank.xml bank.json
+          quizbridge validate bank.json
+          quizbridge analyze "$E/sample-bank.json" "$E/sample-responses.csv"
