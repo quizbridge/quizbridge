@@ -54,4 +54,5 @@ jobs:
           quizbridge convert bank.gift bank.xml
           quizbridge convert bank.xml bank.json
           quizbridge validate bank.json
+          quizbridge review "$E/ai-draft.json"
           quizbridge analyze "$E/sample-bank.json" "$E/sample-responses.csv"

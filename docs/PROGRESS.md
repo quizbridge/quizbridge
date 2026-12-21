@@ -9,6 +9,14 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-22 — Question review (branch `question-review`)
+
+- 0.1.0 is released (PyPI, GitHub).
+- `review.py` / `quizbridge review`: rules per question and three patterns over the bank (exact binomial tails, reported below 1%; in 300 random banks of 30 questions under 4% showed any). Kept conservative on purpose: case and punctuation count as differences (CO/Co, commas in grammar questions), `1,000` is not read as 1.
+- Tried on Moodle's `examples.txt` and importer fixtures: only repeated questions reported, and they are repeated. The sample bank is clean; `examples/ai-draft.json` has planted flaws.
+- `docs/ai-questions.md`: the JSON in the prompt is checked by a test.
+- Known gaps: precision and recall on real or AI-written banks not measured; word rules only English and Turkish; near-duplicate questions are not found.
+
 ## 2026-12-22 — Ready for 0.1.0 (branch `release-0.1.0`)
 
 - Answer weights survive GIFT and Moodle XML: `choice_weights()` / `uneven_weights()` in `gift.py`; `tools/check_moodle.py` compares every weight. Found by converting a Moodle question with 0% for wrong choices: it came out with −100%. Kept weights are ignored when they contradict the key (`correct` edited afterwards).

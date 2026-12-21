@@ -9,6 +9,7 @@ from quizbridge.lms_results import read_canvas_student_analysis, read_moodle_res
 from quizbridge.gift import GiftError, partial_credit, read_gift, write_gift
 from quizbridge.markdown import MarkdownError, read_markdown, write_markdown
 from quizbridge.moodle_xml import MoodleXMLError, read_moodle_xml, write_moodle_xml
+from quizbridge.review import review_bank
 from quizbridge.validate import validate_bank
 
 READERS = {".json": json.loads, ".gift": read_gift, ".xml": read_moodle_xml, ".md": read_markdown}
@@ -83,6 +84,34 @@ def _convert(src, dst, skip_unsupported=False):
     return 0
 
 
+def _review(args):
+    path = Path(args.bank)
+    read = READERS.get(_ext(path))
+    try:
+        if not read:
+            raise ValueError(f"cannot read {path.suffix} banks")
+        bank = read(_read(path))
+    except (OSError, ValueError) as e:  # the errors of all readers are ValueErrors
+        print(f"{path}: {e}", file=sys.stderr)
+        return 1
+    errors = validate_bank(bank)
+    if errors:
+        for msg in errors:
+            print(f"{path}: {msg}", file=sys.stderr)
+        return 1
+    findings = review_bank(bank)
+    if args.format == "json":
+        print(json.dumps(findings, ensure_ascii=False, indent=2))
+        return 0
+    for f in findings:
+        ids = ", ".join(f["questions"][:5]) + (", ..." if len(f["questions"]) > 5 else "")
+        print(f"{ids}: {f['message']} [{f['rule']}]")
+    asked = len(bank["questions"])
+    print(f"{path}: {len(findings)} thing(s) to look at in {asked} questions" if findings
+          else f"{path}: nothing found in {asked} questions (whether the answers are right is not checked)")
+    return 0
+
+
 def _analyze(args):
     path = Path(args.bank)
     read = READERS.get(_ext(path))
@@ -120,6 +149,10 @@ def main(argv=None):
     conv.add_argument("--skip-unsupported", action="store_true",
                       help="leave out questions of unsupported types (GIFT and Moodle XML), listing each one, "
                            "instead of stopping")
+    rev = sub.add_parser("review", help="point out questions with writing flaws, e.g. from an AI tool: repeated choices, "
+                                        "answers that give themselves away, patterns in the key")
+    rev.add_argument("bank", help="question bank in any readable format")
+    rev.add_argument("--format", choices=["text", "json"], default="text")
     ana = sub.add_parser("analyze", help="item analysis of a response table (CSV) against a question bank")
     ana.add_argument("bank", help="question bank in any readable format")
     ana.add_argument("responses", help="CSV: student id, then one column per question id")
@@ -130,6 +163,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "validate":
         return _validate(args.files)
+    if args.command == "review":
+        return _review(args)
     if args.command == "analyze":
         return _analyze(args)
     return _convert(args.src, args.dst, args.skip_unsupported)
