@@ -18,3 +18,18 @@ jobs:
       - run: pip install -e ".[test]"
       - run: pytest -q
       - run: quizbridge validate examples/*.json
+
+  # What we write is read back by Moodle's own importer classes, straight from its source code.
+  moodle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test]"
+      - name: Get Moodle's importers
+        run: |
+          git clone --quiet --depth 1 --branch MOODLE_501_STABLE --filter=blob:none --sparse https://github.com/moodle/moodle "$RUNNER_TEMP/moodle"
+          git -C "$RUNNER_TEMP/moodle" sparse-checkout set --no-cone /public/question/format.php /public/question/format/ /public/lib/xmlize.php /public/lib/classes/xml_parser.php /public/lib/classes/exception/
+      - run: python tools/check_moodle.py "$RUNNER_TEMP/moodle"

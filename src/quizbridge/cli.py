@@ -21,12 +21,16 @@ def _ext(path):
     return ".qti.xml" if name.endswith(".qti.xml") else path.suffix.lower()
 
 
+def _read(path):
+    # utf-8-sig: files saved by Windows Notepad start with an invisible byte order mark
+    return path.read_text("utf-8-sig")
+
+
 def _validate(files):
     failed = False
     for path in files:
         try:
-            with open(path, encoding="utf-8") as f:
-                errors = validate_bank(json.load(f))
+            errors = validate_bank(json.loads(_read(Path(path))))
         except (OSError, json.JSONDecodeError) as e:
             errors = [str(e)]
         if errors:
@@ -38,17 +42,21 @@ def _validate(files):
     return 1 if failed else 0
 
 
-def _convert(src, dst):
+def _convert(src, dst, skip_unsupported=False):
     src, dst = Path(src), Path(dst)
     read, write = READERS.get(_ext(src)), WRITERS.get(_ext(dst))
     if not read or not write:
         print(f"read: {', '.join(READERS)}; write: {', '.join(WRITERS)}", file=sys.stderr)
         return 1
+    skipped = [] if skip_unsupported else None
     try:
-        bank = read(src.read_text("utf-8"))
-    except (OSError, json.JSONDecodeError, GiftError, MoodleXMLError, MarkdownError) as e:
-        print(f"{src}: {e}", file=sys.stderr)
+        bank = read(_read(src), skipped=skipped) if skip_unsupported and read in (read_gift, read_moodle_xml) else read(_read(src))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, GiftError, MoodleXMLError, MarkdownError) as e:
+        hint = "" if skip_unsupported or not isinstance(e, (GiftError, MoodleXMLError)) else " (--skip-unsupported converts the rest)"
+        print(f"{src}: {e}{hint}", file=sys.stderr)
         return 1
+    for msg in skipped or []:
+        print(f"{src}: skipped: {msg}", file=sys.stderr)
     errors = validate_bank(bank)
     if errors:
         for msg in errors:
@@ -56,14 +64,14 @@ def _convert(src, dst):
         return 1
     try:
         out = write(bank)
-    except (MarkdownError, CanvasQTIError) as e:
+    except (GiftError, MarkdownError, CanvasQTIError) as e:
         print(f"{dst}: {e}", file=sys.stderr)
         return 1
     if isinstance(out, bytes):
         dst.write_bytes(out)
     else:
         dst.write_text(out, "utf-8")
-    print(f"{src} -> {dst}: {len(bank['questions'])} questions")
+    print(f"{src} -> {dst}: {len(bank['questions'])} questions" + (f", {len(skipped)} skipped" if skipped else ""))
     return 0
 
 
@@ -73,15 +81,18 @@ def _analyze(args):
     try:
         if not read:
             raise ItemAnalysisError(f"cannot read {path.suffix} banks")
-        bank = read(path.read_text("utf-8"))
+        bank = read(_read(path))
+        notes = validate_bank(bank)
+        if notes:
+            raise ItemAnalysisError(f"{path} is not a valid bank: {notes[0]}")
         if args.source == "canvas":
-            columns, rows = read_canvas_student_analysis(args.responses, bank)
+            columns, rows, notes = read_canvas_student_analysis(args.responses, bank)
         elif args.source == "moodle":
             columns, rows, notes = read_moodle_responses(args.responses, bank)
-            for note in notes:
-                print(f"note: {note}", file=sys.stderr)
         else:
             columns, rows = read_responses(args.responses)
+        for note in notes:
+            print(f"note: {note}", file=sys.stderr)
         stats = analyse(bank, columns, rows)
     except (OSError, json.JSONDecodeError, GiftError, MoodleXMLError, MarkdownError, ItemAnalysisError) as e:
         print(f"error: {e}", file=sys.stderr)
@@ -98,6 +109,9 @@ def main(argv=None):
     conv = sub.add_parser("convert", help="convert between formats, chosen by file extension (.json, .gift, .xml = Moodle XML, .md = text2qti Markdown, .qti.xml = Canvas QTI 1.2 XML, .zip = Canvas import package; Canvas formats are write only)")
     conv.add_argument("src")
     conv.add_argument("dst")
+    conv.add_argument("--skip-unsupported", action="store_true",
+                      help="leave out questions of unsupported types (GIFT and Moodle XML), listing each one, "
+                           "instead of stopping")
     ana = sub.add_parser("analyze", help="item analysis of a response table (CSV) against a question bank")
     ana.add_argument("bank", help="question bank in any readable format")
     ana.add_argument("responses", help="CSV: student id, then one column per question id")
@@ -110,7 +124,7 @@ def main(argv=None):
         return _validate(args.files)
     if args.command == "analyze":
         return _analyze(args)
-    return _convert(args.src, args.dst)
+    return _convert(args.src, args.dst, args.skip_unsupported)
 
 
 if __name__ == "__main__":

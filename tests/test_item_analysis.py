@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from quizbridge.cli import main
-from quizbridge.item_analysis import ItemAnalysisError, analyse, read_responses, report_markdown, score
+from quizbridge.item_analysis import ItemAnalysisError, analyse, number_readings, read_responses, report_markdown, score
 
 ROOT = Path(__file__).parent.parent
 BANK = json.loads((ROOT / "examples" / "sample-bank.json").read_text("utf-8"))
@@ -67,14 +67,16 @@ def test_alpha_equals_kr20_for_dichotomous_items(data):
 
 def test_upper_lower_groups(data):
     columns, rows, stats = data
-    # 40 students -> groups of round(0.27 * 40) = 11
-    scores = item_scores(columns, rows)
-    totals = [sum(s) for s in zip(*scores)]
-    order = sorted(range(len(rows)), key=lambda i: totals[i], reverse=True)
-    up, low = order[:11], order[-11:]
-    j = columns.index("sa-gold")
-    expected = sum(scores[j][i] for i in up) / 11 - sum(scores[j][i] for i in low) / 11
-    assert stats.item_stats[j].upper_lower == pytest.approx(expected)
+    # 10 students, groups of round(0.27 * 10) = 3. Totals 2,2,1,1,1,1,1,1,0,0:
+    # the third place on each side is shared by the six students with total 1.
+    keep = ["sc-capital", "sc-photosynthesis"]
+    cells = [["b", "b"]] * 2 + [["b", "a"]] * 2 + [["a", "b"]] * 4 + [["a", "a"]] * 2
+    small = [(str(i), c) for i, c in enumerate(cells)]
+    d = analyse(BANK, keep, small).item_stats[0].upper_lower
+    assert d == pytest.approx((2 + 2 / 6) / 3 - (0 + 2 / 6) / 3)
+    # and the order of rows in the file does not matter
+    base = [it.upper_lower for it in stats.item_stats]
+    assert [it.upper_lower for it in analyse(BANK, columns, rows[::-1]).item_stats] == pytest.approx(base)
     opts = {o["id"]: o for o in stats.item_stats[columns.index("sc-capital")].options}
     assert sum(o["all"] for o in opts.values()) == pytest.approx(1.0)  # every student picked one option
 
@@ -89,7 +91,32 @@ def test_wrong_answer_key_is_flagged(data):
     assert "negative discrimination: check the answer key" in flags["sc-planet"]
 
 
+@pytest.mark.parametrize("typed, reads", [
+    ("9,81", [9.81]), ("1,234", [1.234, 1234]), ("1.234,5", [1234.5]), ("1,234.5", [1234.5]),
+    ("\u22129.81", [-9.81]), ("1 000", [1000]), ("2e3", [2000]), ("abc", []), ("1.2.3", []), ("nan", [])])
+def test_number_readings(typed, reads):
+    assert number_readings(typed) == reads
+
+
+def test_typed_text_in_a_numerical_question_is_wrong_not_an_error():
+    assert score(Q["num-gravity"], "9,81") == 1 and score(Q["num-gravity"], "no idea") == 0
+
+
+def test_unknown_choice_id_is_an_error_not_a_wrong_answer():
+    for qid, cell in [("sc-capital", "B"), ("mc-primes", "a;z")]:
+        with pytest.raises(ItemAnalysisError, match="no choice with id"):
+            score(Q[qid], cell)
+
+
+def test_small_sample_warning(data):
+    columns, rows, stats = data
+    assert "Only" not in report_markdown(stats)
+    assert "Only 10 students" in report_markdown(analyse(BANK, columns, rows[:10]))
+
+
 def test_errors():
+    with pytest.raises(ItemAnalysisError, match="more than one"):
+        analyse(BANK, ["sc-capital"] * 2, [("s1", ["a", "a"]), ("s2", ["b", "b"])])
     with pytest.raises(ItemAnalysisError, match="not in the bank"):
         analyse(BANK, ["nope"], [("s1", ["a"]), ("s2", ["b"])])
     with pytest.raises(ItemAnalysisError, match="at least 2"):
@@ -113,7 +140,8 @@ def test_canvas_student_analysis_export():
     from quizbridge.lms_results import read_canvas_student_analysis
 
     path = Path(__file__).parent / "fixtures" / "canvas-student-analysis.csv"
-    columns, rows = read_canvas_student_analysis(path, BANK)
+    columns, rows, notes = read_canvas_student_analysis(path, BANK)
+    assert notes == []
     assert columns == ["sc-capital", "mc-primes", "tf-water", "sa-gold", "essay-spacing"]
     table = dict(rows)
     assert list(table) == ["11", "12", "13", "14"]          # one row per student
@@ -121,6 +149,55 @@ def test_canvas_student_analysis_export():
     assert table["13"] == ["c", "a;b;c;d", "false", "", "0.6"]
     stats = analyse(BANK, columns, rows)
     assert {it.id: it.difficulty for it in stats.item_stats}["sa-gold"] == 0.25  # "au" is wrong: case-sensitive
+
+
+MINI = {"schema_version": "0.1", "title": "t", "questions": [
+    {"id": "one", "type": "single_choice", "stem": "What is **bold**?", "choices": [
+        {"id": "a", "text": "Yes, it is", "correct": True}, {"id": "b", "text": "No", "correct": False}]},
+    {"id": "many", "type": "multiple_choice", "stem": "Pick; several", "choices": [
+        {"id": "a", "text": "Paris, France", "correct": True}, {"id": "b", "text": "Rome; Italy", "correct": True},
+        {"id": "c", "text": "Oslo", "correct": False}]},
+    {"id": "tf", "type": "true_false", "stem": "Sky is blue", "answer": True},
+    {"id": "num", "type": "numerical", "stem": "Pi?", "answer": 3.14, "tolerance": 0.005}]}
+
+
+def test_canvas_details_from_its_source(tmp_path):
+    """Skipped = empty answer with 0 points; commas inside answers are escaped; anonymous quizzes have no id."""
+    from quizbridge.lms_results import read_canvas_student_analysis
+
+    f = tmp_path / "x.csv"
+    f.write_text('section,submitted,1: What is bold?,1.0,2: Pick; several,2.0,3: Sky is blue,1.0,4: Pi?,1.0,score\n'
+                 'A,now,"Yes, it is",1,"Paris\\, France,Rome; Italy",2,True,1,3.14,1,5\n'
+                 'A,now,,0.0,,0.0,,0.0,,0.0,0\n', "utf-8")
+    columns, rows, notes = read_canvas_student_analysis(f, MINI)
+    assert columns == ["one", "many", "tf", "num"]
+    assert rows == [("row 1", ["a", "a;b", "true", "3.14"]), ("row 2", ["", "", "", ""])]
+    assert "every row is counted as one student" in notes[0]
+
+
+def test_moodle_export_in_another_language(tmp_path):
+    from quizbridge.lms_results import read_moodle_responses
+
+    f = tmp_path / "tr.csv"
+    f.write_text('Soyadı,Adı,E-posta adresi,"Not/10,00",Soru 1,Yanıt 1,Doğru yanıt 1,Soru 2,Yanıt 2,Doğru yanıt 2,'
+                 'Soru 3,Yanıt 3,Doğru yanıt 3\n'
+                 'A,B,a@x.org,"5,00",Pick; several,"Paris, France; Rome; Italy",x,Sky is blue,Doğru,Doğru,Pi?,"3,14 rad","3,14"\n'
+                 'A,B,b@x.org,"5,00",Pick; several,Oslo,x,Sky is blue,Yanlış,Doğru,Pi?,3,"3,14"\n', "utf-8")
+    columns, rows, _ = read_moodle_responses(f, MINI)
+    assert columns == ["many", "tf", "num"]
+    assert dict(rows) == {"a@x.org": ["a;b", "true", "3,14"], "b@x.org": ["c", "false", "3"]}
+    assert [it.difficulty for it in analyse(MINI, columns, rows).item_stats] == [0.5, 0.5, 0.5]
+
+
+def test_questions_with_the_same_text_are_not_guessed(tmp_path):
+    from quizbridge.lms_results import read_canvas_student_analysis
+
+    bank = copy.deepcopy(MINI)
+    bank["questions"][3]["stem"] = "Sky is blue"
+    f = tmp_path / "x.csv"
+    f.write_text("name,id,1: Sky is blue,1.0\nA,1,True,1\nB,2,True,1\n")
+    with pytest.raises(ItemAnalysisError, match="same text"):
+        read_canvas_student_analysis(f, bank)
 
 
 def test_canvas_export_errors(tmp_path):

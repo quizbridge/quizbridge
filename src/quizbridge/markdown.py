@@ -9,6 +9,8 @@ Not supported: matching questions, question groups, text regions, file upload.
 import json
 import re
 
+from quizbridge.gift import NUMBER, choice_id
+
 META = "% @quizbridge "
 BANK_META = "% @quizbridge-bank "
 LOSSY = ["tags", "metadata", "case_sensitive", "shuffle", "distractors", "grader_info"]
@@ -57,8 +59,10 @@ def _write_question(q, n):
         choices = [{"id": "a", "text": "True", "correct": q["answer"]},
                    {"id": "b", "text": "False", "correct": not q["answer"]}]
     ids = [c["id"] for c in q.get("choices", [])]
-    if ids and ids != [chr(97 + i) for i in range(len(ids))]:
+    if ids != [choice_id(i) for i in range(len(ids))]:
         meta["choice_ids"] = ids
+    if t == "single_choice" and len(ids) > 26:
+        raise MarkdownError(f"question {q['id']!r}: text2qti letters choices a) to z), so at most 26")
 
     out = [META + json.dumps(meta, ensure_ascii=False), f"Title: {q.get('title', q['id'])}"]
     if "points" in q:
@@ -110,7 +114,7 @@ MARKERS = [
 def read_markdown(text, title="Imported from Markdown"):
     bank = {"schema_version": "0.1", "title": title}
     questions, pending, q, target = [], {}, None, None
-    in_comment = False
+    in_comment, blanks, indent = False, 0, None
 
     def finish():
         nonlocal q
@@ -133,13 +137,22 @@ def read_markdown(text, title="Imported from Markdown"):
             finish()
             pending = {"meta": json.loads(s[len(META):])}
             continue
-        if s.startswith("%") or not s:
+        if not s:
+            blanks += 1
+            continue
+        if s.startswith("%") and not line[0].isspace():
             continue
         if line[0].isspace():  # continuation of the previous text
             if target is None:
                 raise MarkdownError(f"line {lineno}: indented text outside a question")
-            target[0][target[1]] += "\n" + s
+            if indent is None:
+                indent = len(line) - len(line.lstrip())
+            # keep blank lines and any indentation beyond the text's own (lists, code)
+            extra = max(0, len(line) - len(line.lstrip()) - indent)
+            target[0][target[1]] += "\n" * (blanks + 1) + " " * extra + line.lstrip()
+            blanks = 0
             continue
+        blanks, indent = 0, None
         if s.startswith("Quiz title:"):
             bank["title"] = s.split(":", 1)[1].strip()
             continue
@@ -156,7 +169,9 @@ def read_markdown(text, title="Imported from Markdown"):
             pending["points"] = float(s.split(":", 1)[1])
             continue
 
-        kind, m = next(((k, rx.match(s)) for k, rx in MARKERS if rx.match(s)), (None, None))
+        # match the line with its trailing spaces: two of them are a Markdown line break
+        raw = line.lstrip()
+        kind, m = next(((k, rx.match(raw)) for k, rx in MARKERS if rx.match(raw)), (None, None))
         if kind == "question":
             finish()
             q = {"pending": pending, "stem": [m.group(2)], "items": [], "fb": {}}
@@ -205,6 +220,8 @@ def read_markdown(text, title="Imported from Markdown"):
 
 def _finish(raw, number):
     pending = raw["pending"]
+    for text in [raw["stem"], *raw["fb"].values(), *(v for _, _, it in raw["items"] for v in it.values() if isinstance(v, list))]:
+        text[0] = text[0].rstrip()
     meta = dict(pending.get("meta", {}))
     name = meta.pop("title", None) or pending.get("title")
     qid = meta.pop("id", None) or re.sub(r"[^A-Za-z0-9_.-]+", "-", pending.get("title") or "").strip("-") or f"q{number}"
@@ -226,7 +243,7 @@ def _finish(raw, number):
     if kind in ("choice", "multi"):
         choices = []
         for i, (_, _, item) in enumerate(raw["items"]):
-            c = {"id": ids[i] if ids else chr(97 + i), "text": item["text"][0], "correct": item["correct"]}
+            c = {"id": ids[i] if ids else choice_id(i), "text": item["text"][0], "correct": item["correct"]}
             if "feedback" in item:
                 c["feedback"] = item["feedback"][0]
             choices.append(c)
@@ -253,15 +270,15 @@ def _finish(raw, number):
 
 def _value(s):
     v = float(s)
-    return int(v) if v.is_integer() and "." not in s else v
+    return int(v) if re.fullmatch(r"[-+]?\d+", s) else v
 
 
 def _numeric(spec, number):
-    m = re.fullmatch(r"\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]", spec)
+    m = re.fullmatch(rf"\[\s*({NUMBER})\s*,\s*({NUMBER})\s*\]", spec)
     if m:
         lo, hi = float(m.group(1)), float(m.group(2))
         return {"answer": (lo + hi) / 2, "tolerance": (hi - lo) / 2}
-    m = re.fullmatch(r"(-?[\d.]+)(?:\s*\+-\s*([\d.]+)(%?))?", spec)
+    m = re.fullmatch(rf"({NUMBER})(?:\s*\+-\s*({NUMBER})(%?))?", spec)
     if not m:
         raise MarkdownError(f"question {number}: cannot parse numerical answer {spec!r}")
     out = {"answer": _value(m.group(1))}

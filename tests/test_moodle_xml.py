@@ -49,7 +49,8 @@ def test_moodle_export_file():
 
     assert q["Sun"]["answer"] is False
     assert q["Sun"]["feedback"] == {"correct": "Correct.", "incorrect": "No, the Earth orbits the Sun."}
-    assert q["Gold"]["answers"] == ["Au", "Gold"]
+    assert q["Gold"]["answers"] == ["Au"]  # "Gold" is worth 50%: not a right answer, but not lost
+    assert q["Gold"]["metadata"] == {"partial_credit": {"Gold": 50.0}}
     assert "case_sensitive" not in q["Gold"]
     assert (q["Gravity"]["answer"], q["Gravity"]["tolerance"]) == (9.81, 0.05)
     assert q["Capitals"]["pairs"] == [{"prompt": "France", "match": "Paris"}, {"prompt": "Japan", "match": "Tokyo"}]
@@ -71,6 +72,56 @@ def test_metadata_with_double_dash_survives():
 def test_unsupported_input_raises(text):
     with pytest.raises(MoodleXMLError):
         read_moodle_xml(text)
+
+
+def test_markup_is_written_as_cdata_like_moodle_does():
+    # Moodle's reader loses the line breaks in "<b>x</b>\n\nÇok" when the tags are escaped instead
+    bank = {"schema_version": "0.1", "title": "t", "questions": [
+        {"id": "q", "type": "essay", "stem": "<b>x</b>\n\nÇok & az ]]> son"}]}
+    xml = write_moodle_xml(bank)
+    assert "<text><![CDATA[<b>x</b>\n\nÇok & az ]]]]><![CDATA[> son]]></text>" in xml
+    assert read_moodle_xml(xml) == bank
+
+
+def test_id_numbers_with_spaces():
+    bank = read_moodle_xml(EXPORT.replace("primes-01", "T &amp; F 1"))
+    assert validate_bank(bank) == [] and "T-F-1" in [q["id"] for q in bank["questions"]]
+
+
+def test_feedback_without_a_place_in_moodle_survives():
+    fb = {"correct": "Yes -- well done.", "incorrect": "No."}
+    bank = {"schema_version": "0.1", "title": "t", "questions": [
+        {"id": "s", "type": "short_answer", "stem": "?", "answers": ["x"], "feedback": fb},
+        {"id": "n", "type": "numerical", "stem": "?", "answer": 1, "feedback": fb},
+        {"id": "e", "type": "essay", "stem": "?", "feedback": {**fb, "general": "g"}}]}
+    assert read_moodle_xml(write_moodle_xml(bank)) == bank
+
+
+def test_half_right_choice_is_not_in_the_key():
+    xml = ('<quiz><question type="multichoice"><name><text>x</text></name><questiontext><text>?</text></questiontext>'
+           '<single>true</single><answer fraction="100"><text>A</text></answer>'
+           '<answer fraction="50"><text>B</text></answer></question></quiz>')
+    q = read_moodle_xml(xml)["questions"][0]
+    assert [c["correct"] for c in q["choices"]] == [True, False]
+    assert q["metadata"] == {"partial_credit": {"b": 50.0}}
+
+
+def test_several_numerical_answers_are_rejected_not_dropped():
+    xml = ('<quiz><question type="numerical"><name><text>x</text></name><questiontext><text>?</text></questiontext>'
+           '<answer fraction="100"><text>1</text></answer><answer fraction="100"><text>2</text></answer></question></quiz>')
+    with pytest.raises(MoodleXMLError, match="exactly one"):
+        read_moodle_xml(xml)
+
+
+def test_skip_unsupported(tmp_path, capsys):
+    good = EXPORT.replace("</quiz>", '<question type="cloze"><name><text>x</text></name></question></quiz>')
+    src, dst = tmp_path / "in.xml", tmp_path / "out.json"
+    src.write_text(good, "utf-8")
+    assert main(["convert", str(src), str(dst)]) == 1
+    assert "--skip-unsupported" in capsys.readouterr().err and not dst.exists()
+    assert main(["convert", str(src), str(dst), "--skip-unsupported"]) == 0
+    captured = capsys.readouterr()
+    assert "7 questions, 1 skipped" in captured.out and "unsupported Moodle question type 'cloze'" in captured.err
 
 
 def test_cli_convert_xml(tmp_path):

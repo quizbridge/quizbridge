@@ -31,6 +31,13 @@ def test_multiline_text_round_trips():
     assert read_markdown(write_markdown(bank)) == bank
 
 
+def test_paragraphs_lists_and_small_numbers_round_trip():
+    bank = {"schema_version": "0.1", "title": "t", "questions": [
+        {"id": "a", "type": "essay", "stem": "One.\n\n- item\n  - nested\n\nBreak here  \nnew line."},
+        {"id": "b", "type": "numerical", "stem": "?", "answer": 2.5e-06, "tolerance": 1e-07}]}
+    assert read_markdown(write_markdown(bank)) == bank
+
+
 def test_text2qti_style_file():
     bank = read_markdown(FIXTURE)
     assert validate_bank(bank) == []
