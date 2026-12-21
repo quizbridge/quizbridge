@@ -1,0 +1,258 @@
+{
+  "schema_version": "0.1",
+  "title": "Telecom basics (a draft with typical flaws)",
+  "language": "en",
+  "questions": [
+    {
+      "id": "price-elastic",
+      "type": "single_choice",
+      "stem": "A mobile plan's price rises by 10% and the number of subscribers falls by 20%. What is the price elasticity of demand?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "-0.5",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "-2",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "2",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "0.5",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "half",
+      "type": "single_choice",
+      "stem": "What is one half of one half?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "1/2",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "1/4",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "0.25",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "1",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "churn",
+      "type": "single_choice",
+      "stem": "What does churn measure in a subscription business?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "New sign-ups",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "The share of customers who cancel their subscription within a given period, usually a month",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Average price",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Network speed",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "roaming",
+      "type": "single_choice",
+      "stem": "What is a roaming charge for?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Buying a phone",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "Using a roaming network abroad through a partner operator",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "A late bill",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Paper invoices",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "tcp",
+      "type": "single_choice",
+      "stem": "Which statement about TCP is not correct?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "It numbers the bytes it sends",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "It guarantees a fixed delivery time",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "It resends lost data",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "It sets up a connection first",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "bandwidth",
+      "type": "single_choice",
+      "stem": "What does bandwidth describe?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Signal colour",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "How much data a link can carry per second at most",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Cable weight",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Router age",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "latency",
+      "type": "single_choice",
+      "stem": "What does latency describe?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "File size",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "The time a packet needs to travel from sender to receiver",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Screen size",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Battery life",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "bundle",
+      "type": "single_choice",
+      "stem": "Why do operators sell phone, internet and TV as a bundle?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "To lower churn",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "To raise revenue per customer",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "To save billing costs",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "All of the above",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "id": "arpu",
+      "type": "single_choice",
+      "stem": "What does the abbreviation ARPU stand for?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Annual rate per unit",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "Average revenue per user, the income divided by the number of customers",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Active router port use",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Added revenue percentage",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "packet-switching",
+      "type": "short_answer",
+      "stem": "In packet switching, data is cut into pieces. What is this method called?",
+      "answers": [
+        "packet switching"
+      ]
+    }
+  ]
+}

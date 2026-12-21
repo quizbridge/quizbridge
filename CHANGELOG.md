@@ -4,6 +4,9 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## Unreleased
 
+- Added: `quizbridge review` points out questions with writing flaws: the same answer marked right and wrong, a correct choice that is much longer or already in the question, "all of the above", an unmarked "not", repeated questions, and patterns in the key over the whole bank. `review_bank()` from Python.
+- Added: [docs/ai-questions.md](docs/ai-questions.md), a prompt and the steps from a chatbot to a Moodle or Canvas import file; `examples/ai-draft.json`.
+
 ## 0.1.0
 
 First release on PyPI. See [docs/PROGRESS.md](docs/PROGRESS.md) for details and known gaps.

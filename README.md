@@ -61,6 +61,7 @@ The file extensions choose the formats. To try it with the example files, clone 
 ```bash
 git clone https://github.com/tarisoy/quizbridge && cd quizbridge
 quizbridge validate examples/sample-bank.json
+quizbridge review examples/ai-draft.json
 quizbridge convert examples/sample-bank.json bank.gift   # JSON -> GIFT
 quizbridge convert bank.gift bank.json                   # GIFT -> JSON
 quizbridge convert bank.gift bank.xml                    # GIFT -> Moodle XML
@@ -83,9 +84,30 @@ quizbridge convert export.xml bank.json --skip-unsupported   # leave out cloze, 
 ### From Python
 
 ```python
-from quizbridge import validate_bank
+from quizbridge import review_bank, validate_bank
 errors = validate_bank(bank_dict)   # [] when valid
+findings = review_bank(bank_dict)   # [{"rule": ..., "message": ..., "questions": [...]}]
 ```
+
+## Questions from an AI tool
+
+> New since 0.1.0; until the next release install with `pip install git+https://github.com/tarisoy/quizbridge`.
+
+`validate` says whether a file is well formed. `review` looks for flaws that let students guess the answer or that make the key wrong, which are common in questions written by chatbots (and by people in a hurry):
+
+```console
+$ quizbridge review examples/ai-draft.json
+half: choices b and c say the same, but only one is marked correct [same-answer-right-and-wrong]
+churn: the correct choice is much longer than the others (91 against at most 13 characters) [longest-is-correct]
+tcp: asks for the exception without emphasis; write the word in bold or capitals [unmarked-negative]
+...
+price-elastic, half, churn, roaming, tcp, ...: the correct answer is choice number 2 in 8 of 9 single-choice questions; turn on shuffling or reorder the choices [position-pattern]
+examples/ai-draft.json: 11 thing(s) to look at in 10 questions
+```
+
+It works on every format quizbridge reads. In the first line, 1/4 and 0.25 are the same number. Patterns over the whole bank (the longest choice, the position, true or false) are reported only when chance alone would produce them less than 1% of the time. The rules are fixed and run on your computer; no AI is involved, and **it cannot tell whether an answer is right**. [From a chatbot to Moodle or Canvas](https://github.com/tarisoy/quizbridge/blob/main/docs/ai-questions.md) has a prompt to paste and the steps.
+
+The rules are a small, deterministic part of the published item-writing guidelines; [SAQUET](https://arxiv.org/abs/2405.20529) is a research toolkit that covers more of them, with language models. Rules that depend on words know English and Turkish.
 
 ## Item analysis
 
@@ -131,6 +153,7 @@ The report may be in any language (columns are recognised by their order, true/f
 - Nothing has been tried on a live Moodle or Canvas site, or on real result exports.
 - Images and other files stored in Moodle are not carried over; `convert` says how many questions use them.
 - Numerical questions with several accepted answers, cloze and drag-and-drop questions are not supported (`--skip-unsupported` converts the rest).
+- `review` has been tried on our own examples and on the example questions in Moodle's source code, not on a large real bank; how often its findings are useful is not measured.
 - Canvas files are written, not read; New Quizzes exports are not covered.
 
 ## Contributing
