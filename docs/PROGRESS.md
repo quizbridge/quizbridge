@@ -9,6 +9,20 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-21 — Correctness round (branch `correctness-round`)
+
+Method: probe every module for wrong results, confirm each against the source code of Moodle or Canvas, then fix with a test that fails on the old code. See CHANGELOG for the list.
+
+- `tools/check_moodle.py` + `tools/moodle_import.php`: run Moodle's real `qformat_gift` / `qformat_xml` classes (PHP, small stand-ins for the rest of Moodle) on the sample bank and 3000 random questions; 0 differences on MOODLE_501_STABLE and main. New CI job `moodle`. Covers parsing, not saving to a Moodle database.
+- Moodle's `examples.txt` was read by both importers: same result except partial credit (kept in metadata on purpose) and two numerical questions with several accepted answers (reported as unsupported).
+- Canvas Student Analysis reader rewritten from `student_analysis.rb` in instructure/canvas-lms (read only; no code copied).
+- `tests/test_round_trip_random.py`: seeded random round trips for GIFT, Moodle XML, Markdown.
+
+Known gaps:
+- Moodle accepts only certain answer weights: a multiple-answer question with more than 10 right (or 10 wrong) choices is refused by its importer.
+- Numerical questions with several accepted answers have no place in the schema.
+- `metadata.partial_credit` is not written back. Canvas import still untested on a live site.
+
 ## 2026-12-20 — account renamed to `tarisoy`
 
 - Owner renamed the GitHub account from `quizbridge` to `tarisoy`; the project now lives at `tarisoy/quizbridge`. Old URLs redirect, but the old name is free for others to take, so all links were updated: README, CONTRIBUTING, SECURITY, `project.urls`, the schema `$id`, and the release workflow comment.

@@ -13,13 +13,27 @@ Item scores are 0..1 and the total is their unweighted sum, as is usual in item 
 """
 import csv
 import math
+import re
 from dataclasses import dataclass, field
 
 GROUP_SHARE = 0.27  # upper and lower groups: top and bottom 27% by total score (Kelley)
+SMALL_SAMPLE = 30  # below this the Markdown report carries a warning
 
 
 class ItemAnalysisError(ValueError):
     pass
+
+
+def number_readings(text):
+    """Every way a typed number can be meant: 3,14 is 3.14; 1,234 is 1.234 or 1234; 1.234,5 is 1234.5."""
+    s = re.sub(r"\s", "", text).replace("\u2212", "-")
+    forms = [s]
+    if s.count(",") == 1:
+        forms.append(s.replace(".", "").replace(",", ".") if s.find(".") < s.find(",") else s.replace(",", ""))
+    if re.fullmatch(r"[-+]?\d{1,3}(,\d{3})+(\.\d+)?", s):
+        forms.append(s.replace(",", ""))
+    number = re.compile(r"[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?")
+    return [float(f) for f in dict.fromkeys(forms) if number.fullmatch(f)]
 
 
 def score(q, cell):
@@ -29,9 +43,11 @@ def score(q, cell):
         return 0.0
     t = q["type"]
     if t == "single_choice":
+        _known_choices(q, {cell})
         return float(cell == next(c["id"] for c in q["choices"] if c["correct"]))
     if t == "multiple_choice":
         chosen = {x.strip() for x in cell.split(";") if x.strip()}
+        _known_choices(q, chosen)
         return float(chosen == {c["id"] for c in q["choices"] if c["correct"]})
     if t == "true_false":
         if cell.lower() not in ("true", "false"):
@@ -41,19 +57,37 @@ def score(q, cell):
         if q.get("case_sensitive"):
             return float(cell in q["answers"])
         return float(cell.casefold() in {a.casefold() for a in q["answers"]})
+    if t == "numerical":  # typed by the student: "abc" is a wrong answer, not a broken file
+        return float(any(abs(v - q["answer"]) <= q.get("tolerance", 0) + 1e-12 for v in number_readings(cell)))
     try:
         value = float(cell)
     except ValueError:
-        raise ItemAnalysisError(f"{q['id']}: expected a number, got {cell!r}") from None
-    if t == "numerical":
-        return float(abs(value - q["answer"]) <= q.get("tolerance", 0) + 1e-12)
+        raise ItemAnalysisError(f"{q['id']}: expected a score, got {cell!r}") from None
     if not 0 <= value <= 1:
         raise ItemAnalysisError(f"{q['id']}: score must be between 0 and 1, got {cell!r}")
     return value  # matching, essay: already a score
 
 
-def _mean(xs):
-    return sum(xs) / len(xs)
+def _known_choices(q, chosen):
+    unknown = chosen - {c["id"] for c in q["choices"]}
+    if unknown:  # scoring it 0 would hide a mix-up between ids and texts, or "A" and "a"
+        raise ItemAnalysisError(f"{q['id']}: no choice with id {', '.join(map(repr, sorted(unknown)))}")
+
+
+def _mean(xs, weights=None):
+    if weights is None:
+        return sum(xs) / len(xs)
+    return sum(x * w for x, w in zip(xs, weights)) / sum(weights)
+
+
+def _top_group(totals, size):
+    """Weight 1 for the `size` highest totals; students tied at the cut-off share the places left.
+
+    Without this the 27% groups, and D, would depend on the order of rows in the file.
+    """
+    cut = sorted(totals, reverse=True)[size - 1]
+    above, tied = sum(t > cut for t in totals), sum(t == cut for t in totals)
+    return [1.0 if t > cut else (size - above) / tied if t == cut else 0.0 for t in totals]
 
 
 def _var(xs):
@@ -116,6 +150,8 @@ def analyse(bank, columns, rows):
     unknown = [c for c in columns if c not in questions]
     if unknown:
         raise ItemAnalysisError(f"response columns not in the bank: {', '.join(unknown)}")
+    if len(set(columns)) < len(columns):
+        raise ItemAnalysisError("a question appears in more than one response column")
     if len(rows) < 2:
         raise ItemAnalysisError("need responses from at least 2 students")
 
@@ -125,9 +161,9 @@ def analyse(bank, columns, rows):
     totals = [sum(s) for s in zip(*scores)]
     n = len(rows)
 
-    order = sorted(range(n), key=lambda i: totals[i], reverse=True)
+    totals = [round(t, 9) for t in totals]  # 0.1 + 0.2 and 0.3 are the same total
     g = max(1, round(GROUP_SHARE * n))
-    upper, lower = set(order[:g]), set(order[-g:])
+    upper, lower = _top_group(totals, g), _top_group([-t for t in totals], g)
 
     items = []
     for j, q in enumerate(qs):
@@ -137,7 +173,7 @@ def analyse(bank, columns, rows):
         st = ItemStats(
             id=q["id"], type=q["type"], difficulty=_mean(s),
             discrimination=_corr(s, rest),
-            upper_lower=(_mean([s[i] for i in upper]) - _mean([s[i] for i in lower])) if n >= 4 else None,
+            upper_lower=(_mean(s, upper) - _mean(s, lower)) if n >= 4 else None,
             alpha_if_deleted=_alpha(others) if len(others) >= 2 else None,
             omitted=sum(1 for c in cells[j] if not c.strip()),
         )
@@ -160,8 +196,8 @@ def _options(q, cells, upper, lower):
         out.append({
             "id": c["id"], "correct": c["correct"],
             "all": _mean(picked),
-            "upper": _mean([picked[i] for i in upper]),
-            "lower": _mean([picked[i] for i in lower]),
+            "upper": _mean(picked, upper),
+            "lower": _mean(picked, lower),
         })
     return out
 
@@ -180,7 +216,7 @@ def _flags(st):
     for o in st.options:
         if not o["correct"] and o["all"] == 0:
             flags.append(f"distractor {o['id']} chosen by nobody")
-        elif not o["correct"] and o["upper"] > o["lower"]:
+        elif not o["correct"] and o["upper"] > o["lower"] + 1e-9:
             flags.append(f"distractor {o['id']} attracts the upper group more than the lower")
     return flags
 
@@ -195,6 +231,8 @@ def report_markdown(stats):
         f"{stats.students} students, {stats.items} items. Mean total {stats.mean:.2f} (SD {stats.sd:.2f}). "
         f"Cronbach's alpha (KR-20 for 0/1 items) {_f(stats.alpha)}, standard error of measurement {_f(stats.sem)}.",
         "",
+        *([f"Only {stats.students} students: these figures can change a lot with another group. Read them as hints.", ""]
+          if stats.students < SMALL_SAMPLE else []),
         "| Item | Type | p | r (corrected) | D (27%) | Alpha if deleted | Omitted | Flags |",
         "|---|---|---:|---:|---:|---:|---:|---|",
     ]

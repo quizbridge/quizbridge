@@ -52,10 +52,66 @@ def test_generated_ids_are_unique():
     assert [x["id"] for x in bank["questions"]] == ["Same", "Same-2"]
 
 
-@pytest.mark.parametrize("text", ["No answers here", "::Open title A? {T}", "Fill {=in} the blank."])
+@pytest.mark.parametrize("text", ["No answers here", "::Open title A? {T}", "Several {#=1 =2}", "Pair {=a -> b =c}"])
 def test_unsupported_input_raises(text):
     with pytest.raises(GiftError):
         read_gift(text)
+
+
+def one(text):
+    return read_gift(text)["questions"][0]
+
+
+def test_half_right_choice_is_not_in_the_key():
+    q = one("Q {=A ~%50%B ~C}")
+    assert q["type"] == "single_choice" and [c["correct"] for c in q["choices"]] == [True, False, False]
+    assert q["metadata"] == {"partial_credit": {"b": 50.0}}
+    assert one("Q {~%100%A ~B}")["type"] == "multiple_choice"  # no "=": Moodle allows several answers
+
+
+def test_missing_word_format():
+    q = one("Grant is {~buried =entombed ~living} in Grant's tomb.")
+    assert q["stem"] == "Grant is _____ in Grant's tomb." and q["choices"][1]["correct"]
+
+
+@pytest.mark.parametrize("spec, answer, tolerance", [
+    ("#1..5", 3, 2), ("#-1.5..-0.5", -1, 0.5), ("#1e-05:1e-07", 1e-05, 1e-07), ("#=3#Yes ~#No", 3, None), ("#.5", 0.5, None)])
+def test_numerical_forms(spec, answer, tolerance):
+    q = one(f"Q {{{spec}}}")
+    assert (q["answer"], q.get("tolerance")) == (answer, tolerance)
+
+
+def test_details_follow_moodles_importer():
+    assert one(r"Compute \frac\{1\}\{2\} {#0.5}")["stem"] == r"Compute \frac{1}{2}"  # unknown escapes are kept
+    assert one("Who? {no one =nobody}")["answers"] == ["no one", "nobody"]        # first answer without "="
+    assert one("[html]<b>Q</b> {=[html]<i>A</i> ~B}")["choices"][0]["text"] == "<i>A</i>"
+    q = one("// question: 7  name: Sun\n// [id:sun-1] [tag:astronomy] [tag:a\\]b]\n::Sun::Q {T}")
+    assert (q["id"], q["title"], q["tags"]) == ("sun-1", "Sun", ["astronomy", "a]b"])
+
+
+def test_ids_tags_and_extra_matches_are_written_the_way_moodle_reads_them():
+    bank = {"schema_version": "0.1", "title": "t", "questions": [{
+        "id": "m1", "type": "matching", "stem": "Match", "tags": ["geo"], "distractors": ["Lagos"],
+        "pairs": [{"prompt": "a -> b", "match": "c -> d"}, {"prompt": "e", "match": "f"}]}]}
+    gift = write_gift(bank)
+    assert "// [id:m1] [tag:geo]" in gift and "= -> Lagos" in gift
+    assert read_gift(gift) == bank
+    bank["questions"] = [{"id": "s", "type": "short_answer", "stem": "?", "answers": ["x -> y"]}]
+    with pytest.raises(GiftError, match="matching"):
+        write_gift(bank)
+
+
+def test_skip_unsupported_collects_messages():
+    skipped = []
+    bank = read_gift("Just a description.\n\nQ {T}", skipped=skipped)
+    assert len(bank["questions"]) == 1 and len(skipped) == 1 and "question 1" in skipped[0]
+
+
+def test_cli_reads_files_with_byte_order_mark(tmp_path):
+    src, dst = tmp_path / "in.gift", tmp_path / "out.json"
+    src.write_text("::Sun::Is it hot? {T}", "utf-8-sig")
+    assert main(["convert", str(src), str(dst)]) == 0
+    assert json.loads(dst.read_text("utf-8"))["questions"][0]["id"] == "Sun"
 
 
 def test_cli_convert(tmp_path):

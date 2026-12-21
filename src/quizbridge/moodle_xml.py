@@ -2,12 +2,14 @@
 
 Moodle XML has native places for most quizbridge fields (idnumber, defaultgrade,
 tags, usecase, graderinfo, ...). The rest (free metadata, non-default choice
-ids, bank title/language) go in `<!-- quizbridge {...} -->` comments, which
+ids, correct/incorrect feedback of types without it, bank title/language) go in `<!-- quizbridge {...} -->` comments, which
 Moodle ignores.
 """
 import json
 import re
 import xml.etree.ElementTree as ET
+
+from quizbridge.gift import choice_id, slug
 
 META = "quizbridge "
 TYPES = {
@@ -48,7 +50,15 @@ def write_moodle_xml(bank):
     for q in bank["questions"]:
         quiz.append(_write_question(q))
     ET.indent(quiz)
-    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(quiz, encoding="unicode") + "\n"
+    # Texts with < > & go in CDATA, as in Moodle's own exports: its reader drops line breaks next to
+    # escaped characters. ElementTree cannot write CDATA, so put markers in and swap them afterwards.
+    sections = []
+    for el in quiz.iter("text"):
+        if el.text and re.search("[<>&]", el.text):
+            sections.append("<![CDATA[" + el.text.replace("]]>", "]]]]><![CDATA[>") + "]]>")
+            el.text = f"\ue000{len(sections) - 1}\ue001"
+    xml = re.sub("\ue000(\\d+)\ue001", lambda m: sections[int(m.group(1))], ET.tostring(quiz, encoding="unicode"))
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n{xml}\n'
 
 
 def _write_question(q):
@@ -58,8 +68,10 @@ def _write_question(q):
     if "metadata" in q:
         meta["metadata"] = q["metadata"]
     ids = [c["id"] for c in q.get("choices", [])]
-    if ids and ids != [chr(97 + i) for i in range(len(ids))]:
+    if ids != [choice_id(i) for i in range(len(ids))]:
         meta["choice_ids"] = ids
+    if t in ("short_answer", "numerical", "essay") and {"correct", "incorrect"} & q.get("feedback", {}).keys():
+        meta["feedback"] = {k: v for k, v in q["feedback"].items() if k != "general"}
     if meta:
         el.append(_comment(meta))
 
@@ -141,7 +153,12 @@ def _meta(el):
     return {}
 
 
-def read_moodle_xml(text, title="Imported from Moodle XML"):
+def read_moodle_xml(text, title="Imported from Moodle XML", skipped=None):
+    """Read a Moodle XML question export into a bank.
+
+    An unsupported question raises MoodleXMLError, unless a list is given as `skipped`:
+    then its message is appended there and the rest is still read.
+    """
     parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
     try:
         root = ET.fromstring(text, parser=parser)
@@ -155,7 +172,13 @@ def read_moodle_xml(text, title="Imported from Moodle XML"):
     for n, el in enumerate(root.findall("question"), 1):
         if el.get("type") == "category":
             continue
-        q = _read_question(el, n)
+        try:
+            q = _read_question(el, n)
+        except MoodleXMLError as e:
+            if skipped is None:
+                raise
+            skipped.append(str(e))
+            continue
         base, i = q["id"], 2
         while q["id"] in seen:
             q["id"] = f"{base}-{i}"
@@ -170,7 +193,8 @@ def _read_question(el, n):
     mtype = el.get("type")
     meta = _meta(el)
     name = (_get(el, "name/text") or "").strip()
-    qid = (_get(el, "idnumber") or "").strip() or re.sub(r"[^A-Za-z0-9_.-]+", "-", name).strip("-") or f"q{n}"
+    # Moodle allows any characters in an id number ("T & F")
+    qid = next((s for s in (slug(_get(el, "idnumber") or ""), slug(name)) if s), f"q{n}")
     q = {"id": qid, "type": None}
     if name and name != qid:
         q["title"] = name
@@ -186,7 +210,9 @@ def _read_question(el, n):
         v = _get(el, f"{tag}/text")
         if v and v.strip():
             fb[key] = v.strip()
+    fb.update(meta.get("feedback", {}))
     answers = el.findall("answer")
+    partial = {}  # half-right answers are not right answers; keep their weight visible
 
     if mtype == "multichoice":
         single = (_get(el, "single") or "true").strip().lower() in ("true", "1")
@@ -197,8 +223,11 @@ def _read_question(el, n):
         ids = meta.get("choice_ids")
         q["choices"] = []
         for i, a in enumerate(answers):
-            c = {"id": ids[i] if ids else chr(97 + i), "text": (_get(a, "text") or "").strip(),
-                 "correct": float(a.get("fraction", "0")) > 0}
+            fraction = float(a.get("fraction", "0"))
+            c = {"id": ids[i] if ids else choice_id(i), "text": (_get(a, "text") or "").strip(),
+                 "correct": fraction >= 100 if single else fraction > 0}
+            if single and 0 < fraction < 100:
+                partial[c["id"]] = fraction
             f = _get(a, "feedback/text")
             if f and f.strip():
                 c["feedback"] = f.strip()
@@ -215,15 +244,23 @@ def _read_question(el, n):
                 fb["correct" if right else "incorrect"] = f.strip()
     elif mtype == "shortanswer":
         q["type"] = "short_answer"
-        q["answers"] = [(_get(a, "text") or "").strip() for a in answers if float(a.get("fraction", "0")) > 0]
+        q["answers"] = []
+        for a in answers:
+            text, fraction = (_get(a, "text") or "").strip(), float(a.get("fraction", "0"))
+            if fraction >= 100:
+                q["answers"].append(text)
+            elif fraction > 0:
+                partial[text] = fraction
+        if not q["answers"]:
+            raise MoodleXMLError(f"question {n}: short-answer question without a full-credit answer")
         usecase = _get(el, "usecase")
         if usecase is not None and usecase.strip() == "1":
             q["case_sensitive"] = True
     elif mtype == "numerical":
         q["type"] = "numerical"
-        right = [a for a in answers if float(a.get("fraction", "0")) >= 100]
-        if not right:
-            raise MoodleXMLError(f"question {n}: numerical question without a full-credit answer")
+        right = [a for a in answers if float(a.get("fraction", "0")) > 0]
+        if len(right) != 1 or float(right[0].get("fraction")) < 100:
+            raise MoodleXMLError(f"question {n}: numerical questions need exactly one accepted answer, worth full credit")
         q["answer"] = _parse_num(_get(right[0], "text"))
         tol = _get(right[0], "tolerance")
         if tol is not None and float(tol):
@@ -253,6 +290,6 @@ def _read_question(el, n):
     tags = [t.text.strip() for t in el.findall("tags/tag/text") if t.text and t.text.strip()]
     if tags:
         q["tags"] = tags
-    if "metadata" in meta:
-        q["metadata"] = meta["metadata"]
+    if partial or "metadata" in meta:
+        q["metadata"] = {**meta.get("metadata", {}), **({"partial_credit": partial} if partial else {})}
     return q
