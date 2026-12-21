@@ -6,7 +6,7 @@ from pathlib import Path
 from quizbridge.canvas_qti import CanvasQTIError, write_canvas_package, write_canvas_qti
 from quizbridge.item_analysis import ItemAnalysisError, analyse, read_responses, report_dict, report_markdown
 from quizbridge.lms_results import read_canvas_student_analysis, read_moodle_responses
-from quizbridge.gift import GiftError, read_gift, write_gift
+from quizbridge.gift import GiftError, partial_credit, read_gift, write_gift
 from quizbridge.markdown import MarkdownError, read_markdown, write_markdown
 from quizbridge.moodle_xml import MoodleXMLError, read_moodle_xml, write_moodle_xml
 from quizbridge.validate import validate_bank
@@ -71,6 +71,14 @@ def _convert(src, dst, skip_unsupported=False):
         dst.write_bytes(out)
     else:
         dst.write_text(out, "utf-8")
+    files = sum("@@PLUGINFILE@@" in json.dumps(q) for q in bank["questions"])
+    if files:
+        print(f"{dst}: note: {files} question(s) use images or other files stored in Moodle; the files are not carried over",
+              file=sys.stderr)
+    weighted = sum(bool(partial_credit(q)) for q in bank["questions"])
+    if weighted and _ext(dst) not in (".json", ".gift", ".xml"):
+        print(f"{dst}: note: {weighted} question(s) with partial credit or their own weights; {_ext(dst)} has no place for them, "
+              "so the default scoring applies", file=sys.stderr)
     print(f"{src} -> {dst}: {len(bank['questions'])} questions" + (f", {len(skipped)} skipped" if skipped else ""))
     return 0
 

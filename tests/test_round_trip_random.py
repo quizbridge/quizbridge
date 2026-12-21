@@ -34,11 +34,20 @@ def question(rnd, i):
         q["choices"] = [{"id": "abcde"[k], "text": text(rnd), "correct": k in right} for k in range(n)]
         if rnd.random() < 0.3:
             q["choices"][0]["feedback"] = text(rnd)
+        wrong = [c["id"] for c in q["choices"] if not c["correct"]]
+        if wrong and rnd.random() < 0.4:
+            if t == "single_choice":
+                q["metadata"] = {"partial_credit": {wrong[0]: rnd.choice([50, 33.33333])}}
+            else:  # no penalty for wrong choices
+                share = round(100 / len(right), 5)
+                q["metadata"] = {"partial_credit": {c["id"]: share if c["correct"] else 0 for c in q["choices"]}}
     elif t == "true_false":
         q["answer"] = rnd.random() < 0.5
     elif t == "short_answer":
         q["answers"] = list(dict.fromkeys(text(rnd).replace("->", "") or "x" for _ in range(rnd.randint(1, 3))))
         q["answers"] = list(dict.fromkeys(a.strip() or "x" for a in q["answers"]))
+        if rnd.random() < 0.3:
+            q["metadata"] = {"partial_credit": {"almost": 50}}
     elif t == "numerical":
         q["answer"] = rnd.choice([1, -2, 0.5, 1e-06, 10**21, 3.25])
         if rnd.random() < 0.5:

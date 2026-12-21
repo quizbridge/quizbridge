@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
-from quizbridge.gift import write_gift  # noqa: E402
+from quizbridge.gift import choice_weights, partial_credit, write_gift  # noqa: E402
 from quizbridge.moodle_xml import write_moodle_xml  # noqa: E402
 from test_round_trip_random import question  # noqa: E402
 
@@ -45,8 +45,8 @@ def expected_and_read(q, m):
     yield "general feedback", fb.get("general", ""), m["general"]
     if "choices" in q:
         yield "choices", [c["text"] for c in q["choices"]], m["answers"]
-        yield "key", [c["correct"] for c in q["choices"]], [f > 0 for f in m["fractions"]]
-        yield "weights add up", 1, round(sum(f for f in m["fractions"] if f > 0), 4)
+        yield "key", [c["correct"] for c in q["choices"]], [f > 0.99 if t == "single_choice" else f > 0 for f in m["fractions"]]
+        yield "weights", [round(w / 100, 4) for w in choice_weights(q)], [round(float(f), 4) for f in m["fractions"]]
         yield "one answer only", t == "single_choice", bool(int(m["single"]))
         yield "choice feedback", [c.get("feedback", "") for c in q["choices"]], m["feedback"]
     elif t == "true_false":
@@ -54,7 +54,7 @@ def expected_and_read(q, m):
         right, wrong = ("feedbacktrue", "feedbackfalse") if q["answer"] else ("feedbackfalse", "feedbacktrue")
         yield "feedback", (fb.get("correct", ""), fb.get("incorrect", "")), (m[right], m[wrong])
     elif t == "short_answer":
-        yield "answers", [(a, 1) for a in q["answers"]], list(zip(m["answers"], m["fractions"]))
+        yield "answers", [(a, 1) for a in q["answers"]] + [(a, w / 100) for a, w in partial_credit(q).items()], list(zip(m["answers"], m["fractions"]))
     elif t == "numerical":
         yield "answer", (q["answer"], q.get("tolerance", 0)), (float(m["answers"][0]), float(m["tolerance"][0] or 0))
     elif t == "matching":
