@@ -219,6 +219,38 @@ def test_cli_reads_canvas_export(capsys):
     assert "4 students, 5 items" in capsys.readouterr().out
 
 
+# "Question 1", "Response 1", "Right answer 1", true, false as Moodle's own translations have them
+@pytest.mark.parametrize("question, response, right, true, false", [
+    ("Soru {}", "Yanıt {}", "Doğru yanıt {}", "Doğru", "Yanlış"),
+    ("{}. galdera", "{} erantzuna", "Erantzun zuzena {}", "Egia", "Gezurra"),
+    ("试题 {}", "回答{}", "标准答案{}", "对", "错"),
+    ("Domanda {}", "Risposta data {}", "Risposta giusta", "Vero", "Falso"),
+])
+@pytest.mark.parametrize("with_text", [True, False])
+def test_moodle_export_in_the_words_of_other_languages(tmp_path, question, response, right, true, false, with_text):
+    from quizbridge.lms_results import read_moodle_responses
+    bank = {"questions": [{"id": "a", "type": "true_false", "stem": "Ice is cold.", "answer": True},
+                          {"id": "b", "type": "true_false", "stem": "Fire is cold.", "answer": False}]}
+    header, row = ["Email", "Grade/100"], ["x@y.org", "50"]
+    for n, q in enumerate(bank["questions"], 1):
+        header += [question.format(n)] * with_text + [response.format(n), right.format(n)]
+        row += [q["stem"]] * with_text + [true, true if q["answer"] else false]
+    f = tmp_path / "r.csv"
+    f.write_text(",".join(header) + "\n" + ",".join(row) + "\n", "utf-8")
+    assert read_moodle_responses(f, bank)[:2] == (["a", "b"], [("x@y.org", ["true", "true"])])
+
+
+def test_moodle_puts_a_quote_before_answers_that_start_with_a_sign(tmp_path):
+    # recent versions do, against formulas in spreadsheets: dataformat::escape_spreadsheet_formula
+    from quizbridge.lms_results import read_moodle_responses
+    bank = {"questions": [{"id": "n", "type": "numerical", "stem": "g?", "answer": -9.8, "tolerance": 0},
+                          {"id": "c", "type": "single_choice", "stem": "1 - 3?", "choices": [
+                              {"id": "a", "text": "-2", "correct": True}, {"id": "b", "text": "2", "correct": False}]}]}
+    f = tmp_path / "r.csv"
+    f.write_text("Email address,Response 1,Response 2\nx@y.org,'-9.8,'-2\nz@y.org,-,-\n")
+    assert read_moodle_responses(f, bank)[1] == [("x@y.org", ["-9.8", "a"]), ("z@y.org", ["", ""])]
+
+
 def test_moodle_responses_report():
     from quizbridge.lms_results import read_moodle_responses
 

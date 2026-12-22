@@ -92,6 +92,12 @@ def main(site, shots=None):
         page.get_by_role("button", name="Read this text").click()
         expect(page.locator("#summary")).to_contain_text("1 question")
         assert page.locator("#sheet img").count() == 0
+        page.locator("#text").fill("ما عاصمة فرنسا؟ {=باريس ~روما}")  # runs from right to left
+        page.get_by_role("button", name="Read this text").click()
+        expect(page.locator("#sheet .stem")).to_have_text("ما عاصمة فرنسا؟")
+        number, stem = (page.locator(f"#sheet {c}").bounding_box()["x"] for c in (".n", ".stem"))
+        assert number > stem, "Arabic is shown from left to right"
+        shot("arabic")
         page.locator("#text").fill("What? {=a")
         page.get_by_role("button", name="Read this text").click()
         expect(page.locator("#status.wrong")).to_be_visible()

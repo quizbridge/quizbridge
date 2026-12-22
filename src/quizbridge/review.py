@@ -22,6 +22,9 @@ ALL_OR_NONE = re.compile(
 NEGATIVE = re.compile(
     r"\b(which|what)\b[^.?!]*\b(cannot|(is|are|was|were|do|does|did|can|could|would|should|has|have|had|will) (not|never))\b"
     r"|\bexcept\b\W*$|\b(değildir|yanlıştır|olamaz|yoktur)\b\W*$", re.I)
+# Chinese, Japanese and Thai put no spaces between words, Korean joins endings to them. Two signs can be a whole answer.
+UNSPACED = re.compile("[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff]")
+SHORT_WORDS = re.compile("[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 LONGER = 1.5       # the right choice stands out when it is this much longer than any other ...
 LONGER_CHARS = 15  # ... and by at least this many characters
 RARE = 0.01        # a pattern over the whole bank is reported when chance alone would do it less often
@@ -110,8 +113,11 @@ def _question(q):
 
 
 def _mentions(stem, answer):
-    return len(answer) >= 4 and _number(answer) is None and bool(
-        re.search(rf"(?<!\w){re.escape(answer)}(?!\w)", stem, re.I))
+    if len(answer) < (2 if SHORT_WORDS.search(answer) else 4) or _number(answer) is not None:
+        return False
+    if SHORT_WORDS.search(answer) or UNSPACED.search(answer):
+        return answer.casefold() in stem.casefold()
+    return bool(re.search(rf"(?<!\w){re.escape(answer)}(?!\w)", stem, re.I))
 
 
 def _bank(questions):

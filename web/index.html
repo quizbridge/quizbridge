@@ -37,7 +37,7 @@ ul.remarks { color: var(--red); padding-left: 1.2rem; margin: 0 0 1rem; max-widt
 #sheet { list-style: none; margin: 1rem 0 0; padding: 0; border-block: 1px solid var(--line); }
 #sheet > li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0 1rem; align-items: start; padding: .6rem; }
 #sheet > li:nth-child(odd) { background: var(--band); }
-#sheet .n { text-align: right; color: var(--ink); font-weight: 700; }
+#sheet .n { text-align: end; color: var(--ink); font-weight: 700; }
 #sheet .question { min-width: 0; overflow-wrap: anywhere; }
 #sheet .stem { font-weight: 700; }
 #sheet .remark { color: var(--red); margin-top: .3rem; }
@@ -233,7 +233,7 @@ async function open(name, bytes) {
 }
 
 function sheetRow(q, i) {
-  const li = document.createElement("li");
+  const li = Object.assign(document.createElement("li"), { dir: "auto" });  // Arabic, Hebrew, ... run from right to left
   const add = (parent, cls, text) => parent.appendChild(Object.assign(document.createElement("span"), { className: cls, textContent: text }));
   add(li, "n", i + 1);
   const body = li.appendChild(Object.assign(document.createElement("div"), { className: "question" }));
@@ -247,7 +247,7 @@ function sheetRow(q, i) {
     add(option, "", text);
   }
   for (const line of q.lines ?? []) options.appendChild(Object.assign(document.createElement("li"), { textContent: line, className: "line" }));
-  for (const remark of q.remarks) body.appendChild(Object.assign(document.createElement("div"), { className: "remark", textContent: remark }));
+  for (const remark of q.remarks) body.appendChild(Object.assign(document.createElement("div"), { className: "remark", dir: "ltr", textContent: remark }));
   return li;
 }
 

@@ -14,6 +14,14 @@ Found by going through the whole program again with files as people really save 
 - Fixed: `validate` accepts every format that `convert` reads, and a pasted ``` fence.
 - Fixed: a target that cannot be written, and a table without question columns, give a message instead of a traceback. `--skip-unsupported` is suggested only when it helps.
 
+Tried in other languages:
+
+- Fixed: Moodle result files in Chinese, Basque and Romanian were not recognised or mixed up ("回答1", "1 erantzuna"), and Italian ones when true/false questions were in them.
+- Fixed: recent versions of Moodle write `'-2` for the answer `-2`. Negative numbers were counted as wrong or stopped the analysis.
+- Fixed: `review` did not see an answer that is already in the question in Chinese, Japanese, Thai and Korean.
+- Fixed: the web page shows questions in Arabic, Hebrew, Persian and Urdu from right to left.
+- Changed: the example draft is about general knowledge.
+
 ## 0.3.0
 
 - Added: pictures and other files inside Moodle XML questions are carried over to Moodle XML, Canvas packages (`.zip`) and JSON (`files` in a question: name and base64 data). `convert` says when a format has no place for them, and when a text shows a file that the source does not contain, or a picture on the author's own disk.

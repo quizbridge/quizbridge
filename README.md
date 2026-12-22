@@ -102,11 +102,11 @@ findings = review_bank(bank_dict)   # [{"rule": ..., "message": ..., "questions"
 ```console
 $ quizbridge review examples/ai-draft.json
 half: choices b and c say the same, but only one is marked correct [same-answer-right-and-wrong]
-churn: the correct choice is much longer than the others (91 against at most 13 characters) [longest-is-correct]
+erosion: the correct choice is much longer than the others (89 against at most 11 characters) [longest-is-correct]
 ...
-tcp: asks for the exception without emphasis; write the word in bold or capitals [unmarked-negative]
+moon: asks for the exception without emphasis; write the word in bold or capitals [unmarked-negative]
 ...
-price-elastic, half, churn, roaming, tcp, ...: the correct answer is choice number 2 in 8 of 9 single-choice questions; turn on shuffling or reorder the choices [position-pattern]
+price-elastic, half, erosion, compost, moon, ...: the correct answer is choice number 2 in 8 of 9 single-choice questions; turn on shuffling or reorder the choices [position-pattern]
 examples/ai-draft.json: 11 thing(s) to look at in 10 questions
 ```
 
