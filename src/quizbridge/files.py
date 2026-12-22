@@ -2,6 +2,7 @@
 import json
 import re
 
+from quizbridge.attachments import missing
 from quizbridge.canvas_qti import write_canvas_package, write_canvas_qti
 from quizbridge.canvas_read import read_canvas_qti
 from quizbridge.gift import answer_notes, partial_credit, read_gift, write_gift
@@ -77,9 +78,15 @@ def dump(bank, ext):
 def losses(bank, ext):
     """What the written file will not contain, as sentences."""
     out = []
-    files = sum("@@PLUGINFILE@@" in s or "IMS-CC-FILEBASE" in s for s in map(json.dumps, bank["questions"]))
-    if files:
-        out.append(f"{files} question(s) use images or other files stored in the learning system; the files are not carried over")
+    files = sum("files" in q for q in bank["questions"])
+    if files and ext not in (".json", ".xml", ".zip"):
+        out.append(f"{files} question(s) with pictures or other files; {ext} has no place for them")
+    absent = sum(bool(missing(q)) for q in bank["questions"])
+    if absent:
+        out.append(f"{absent} question(s) show pictures or other files that are not in the source file")
+    canvas = sum("IMS-CC-FILEBASE" in json.dumps(q) for q in bank["questions"])
+    if canvas:
+        out.append(f"{canvas} question(s) use pictures or other files of a Canvas course; these files are not carried over")
     weighted = sum(bool(partial_credit(q)) for q in bank["questions"])
     if weighted and ext not in (".json", ".gift", ".xml"):
         out.append(f"{weighted} question(s) with partial credit or their own weights; {ext} has no place for them, "

@@ -4,19 +4,24 @@ Usage: python tools/check_moodle_live.py MOODLE_FOLDER [FILE_OR_FOLDER ...]
 
 MOODLE_FOLDER is an installed throw-away site (needs php). Without files, the sample bank and 500 random
 questions are used; with files, everything in them that quizbridge can read. Each question must arrive with the
-same text, answers, weights and points, and must get full marks when it is answered with Moodle's right answer.
+same text, answers, weights, points and files (byte for byte, next to the right text), and must get full marks
+when it is answered with Moodle's right answer.
 Exits 1 on any difference.
 """
+import base64
+import hashlib
 import json
 import random
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
+from quizbridge.attachments import shown, with_safe_names  # noqa: E402
 from quizbridge.files import READS, dump, load  # noqa: E402
 from quizbridge.gift import _num, answer_notes, choice_weights, partial_credit  # noqa: E402
 from quizbridge.validate import validate_bank  # noqa: E402
@@ -34,7 +39,37 @@ def random_bank():
             right = q["answers"][0] if "answers" in q else _num(q["answer"])
             q["metadata"] = {**q.get("metadata", {}), "answer_feedback": {right: "Yes: 2 = 2"}, "wrong_answers": [
                 {"answer": "12345", "feedback": "No ~ #1"}, {"answer": "*", "feedback": "Look it up."}]}
+        if rnd.random() < 0.5:
+            add_files(rnd, q)
     return {"schema_version": "0.1", "title": "random", "questions": questions}
+
+
+def texts(q):
+    """(place in Moodle, text) for all texts of a question that Moodle can show files in."""
+    fb = q.get("feedback", {})
+    yield "questiontext", q["stem"]
+    yield "generalfeedback", fb.get("general")
+    for c in q.get("choices", []):
+        yield "answer", c["text"]
+        yield "answerfeedback", c.get("feedback")
+    for p in q.get("pairs", []):
+        yield "subquestion", p["prompt"]
+    yield "graderinfo", q.get("grader_info")
+    if q["type"] in ("single_choice", "multiple_choice", "matching", "true_false"):
+        for key in ("correct", "incorrect"):
+            yield "answerfeedback" if q["type"] == "true_false" else key + "feedback", fb.get(key)
+
+
+def add_files(rnd, q):
+    spots = [(q, "stem"), *((c, "text") for c in q.get("choices", [])), *((p, "prompt") for p in q.get("pairs", [])),
+             *((c, "feedback") for c in q.get("choices", []) if "feedback" in c), *((q["feedback"], k) for k in q.get("feedback", {}))]
+    if "grader_info" in q:
+        spots.append((q, "grader_info"))
+    names = ["map.png", "my picture (1).png", "data/Größe & more.csv", "ağaç.jpg"][:rnd.randint(1, 4)]
+    q["files"] = [{"name": n, "data": base64.b64encode(rnd.randbytes(rnd.randint(1, 3000))).decode()} for n in sorted(names)]
+    for name in names[:rnd.randint(0, 4)]:  # some files are shown nowhere, some twice
+        for where, key in rnd.sample(spots, min(2, len(spots))):
+            where[key] += f' <img src="@@PLUGINFILE@@/{quote(name)}" alt="">'
 
 
 def banks(names):
@@ -61,13 +96,19 @@ def problems(q, m, kind):
     if m is None:
         return ["not in Moodle"]
     out = []
+    if kind == ".xml":
+        q = with_safe_names(q)
 
     def same(what, ours, theirs):
         if ours != theirs:
             out.append(f"{what}: ours {str(ours)[:200]}, Moodle {str(theirs)[:200]}")
     same("type", QTYPES[q["type"]], m["qtype"])
     same("text", clean(q["stem"]), clean(m["stem"]))
-    if kind == ".xml":  # GIFT has no points
+    if kind == ".xml":  # GIFT has no points and no files
+        held = {f["name"]: hashlib.sha1(base64.b64decode(f["data"])).hexdigest() for f in q.get("files", [])}
+        used = [(place, name) for place, text in texts(q) for name in shown(text) & held.keys()]
+        used += [("questiontext", name) for name in held.keys() - {name for _, name in used}]
+        same("files", sorted([place, name, held[name]] for place, name in used), sorted(m.get("files", [])))
         same("points", float(q.get("points", 1)), m["points"])
     if "choices" in q:
         same("choices", [(clean(c["text"]), round(w / 100, 4)) for c, w in zip(q["choices"], choice_weights(q))],

@@ -7,17 +7,18 @@ them, or generated them with their own scripts; none of them is ours. The files 
 text, answers, weights, feedback, pairs (white space aside). Files from Canvas and text2qti, which Moodle cannot read, count when
 they are the same after being written as a Canvas package and read again. 163 GIFT questions are counted as intact although Moodle
 shows them without a text: their authors put the whole question between the `::` marks, and we use that as the text.
+A question with pictures or other files counts only when, besides that, every file is in our copy byte for byte, next to the same text.
 
-| Format | Files | Questions | Intact with 0.2.0 | Intact with 0.2.1 |
-|---|---:|---:|---:|---:|
-| Moodle XML | 137 | 17,481 | 8,459 (48%) | 10,812 (62%) |
-| GIFT | 119 | 8,535 | 7,503 (88%) | 8,463 (99%) |
-| Canvas QTI 1.2 | 23 | 776 | 706 (91%) | 706 (91%) |
-| text2qti Markdown | 13 | 140 | 140 (100%) | 140 (100%) |
-| **All** | **292** | **26,932** | **16,808 (62.4%)** | **20,121 (74.7%)** |
+| Format | Files | Questions | Intact with 0.2.0 | Intact with 0.2.1 | With pictures |
+|---|---:|---:|---:|---:|---:|
+| Moodle XML | 137 | 17,481 | 8,459 (48%) | 10,812 (62%) | 14,173 (81%) |
+| GIFT | 119 | 8,535 | 7,503 (88%) | 8,463 (99%) | 8,463 (99%) |
+| Canvas QTI 1.2 | 23 | 776 | 706 (91%) | 706 (91%) | 706 (91%) |
+| text2qti Markdown | 13 | 140 | 140 (100%) | 140 (100%) | 140 (100%) |
+| **All** | **292** | **26,932** | **16,808 (62.4%)** | **20,121 (74.7%)** | **23,482 (87.2%)** |
 
 One repository holds 13,000 of the questions (100 variants of each) and another 6,205. The average of the 44 repositories, each
-counted once, went from 69.6% to 83.8%.
+counted once, went from 69.6% to 83.8% and, with pictures, 88.4%.
 
 ## What was in the way
 
@@ -25,7 +26,7 @@ counted once, went from 69.6% to 83.8%.
 |---:|---:|---:|---|---|
 | 3,196 | 37 | 12 | one broken question cost the whole file | fixed: that question is named and left out |
 | 3,209 | 28 | 6 | cloze, calculated and other types that are not supported | listed, left out |
-| 3,359 | 19 | 5 | pictures are not carried over | the number of questions is reported |
+| 3,359 | 19 | 5 | pictures and other files were not carried over | carried over to Moodle XML, Canvas and JSON |
 | 462 | 8 | 3 | minus points for a wrong single choice became 0, without a word | fixed |
 | 124 | 37 | 14 | broken in the file (no right answer, an empty choice, ...) or scored in a way we do not read | listed, left out |
 | 87 | 8 | 4 | the XML is damaged; Moodle cannot read it either | reported |

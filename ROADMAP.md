@@ -21,7 +21,7 @@ Stars and downloads are not on this list.
 ## Next
 
 1. People: teachers who try it with their own files. ([292 public files](docs/real-files.md) and a real Moodle are done; a live Canvas is not.)
-2. Images: carry them over inside Moodle XML and Canvas packages. Today they are only counted.
+2. Pictures from Canvas files. (From Moodle XML they are carried over.)
 3. QTI 2.1 / 3.0 (Canvas New Quizzes, Inspera, TAO and national exam systems).
 4. The web page in more languages, starting with Turkish and Spanish.
 5. Blackboard and Brightspace, once somebody who uses them can test.

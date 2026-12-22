@@ -51,6 +51,14 @@ foreach (array_slice($argv, 2) as $n => $file) {
             }
         }
         $row['single'] = $q instanceof qtype_multichoice_single_question;
+        // pictures and other files: Moodle keeps them per text, under the number of the question, answer or pair
+        $places = ['answer' => array_keys($q->answers ?? []), 'subquestion' => array_keys($q->stems ?? [])];
+        $places['answerfeedback'] = [...$places['answer'], $q->trueanswerid ?? 0, $q->falseanswerid ?? 0];
+        foreach ($DB->get_records_select('files', "contextid = ? AND filename <> '.'", [$q->contextid]) as $f) {
+            if (in_array($f->itemid, $places[$f->filearea] ?? [$q->id])) {
+                $row['files'][] = [$f->filearea, ltrim($f->filepath . $f->filename, '/'), $f->contenthash];
+            }
+        }
         // answer it
         $usage = question_engine::make_questions_usage_by_activity('core_question_preview', $context);
         $usage->set_preferred_behaviour('deferredfeedback');

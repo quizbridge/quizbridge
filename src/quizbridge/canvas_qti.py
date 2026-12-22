@@ -11,14 +11,17 @@ case_sensitive (Canvas short answers ignore case), shuffle.
 
 Matching questions follow Canvas's own exporter (lib/cc/qti/qti_items.rb); text2qti has none.
 """
+import base64
 import datetime
 import hashlib
 import io
 import xml.etree.ElementTree as ET
 import zipfile
+from urllib.parse import quote
 
 import markdown as md
 
+from quizbridge.attachments import free_name, map_texts, rename, with_safe_names
 from quizbridge.review import plain
 
 NS = "http://www.imsglobal.org/xsd/ims_qtiasiv1p2"
@@ -213,7 +216,7 @@ def _xml(root):
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
 
 
-def _manifest(ids, date):
+def _manifest(ids, date, pictures):
     root = ET.Element("manifest", {
         "identifier": ids["manifest"], "xmlns": CP_NS,
         "xmlns:lom": "http://ltsc.ieee.org/xsd/imsccv1p1/LOM/resource", "xmlns:imsmd": IMSMD, "xmlns:xsi": XSI,
@@ -237,6 +240,9 @@ def _manifest(ids, date):
     r2 = _sub(res, "resource", identifier=ids["dependency"],
               type="associatedcontent/imscc_xmlv1p1/learning-application-resource", href=f"{a}/assessment_meta.xml")
     _sub(r2, "file", href=f"{a}/assessment_meta.xml")
+    for i, name in enumerate(pictures, 1):
+        href = f"images/{quote(name)}"
+        _sub(_sub(res, "resource", identifier=f"{ids['manifest']}_file_{i}", type="webcontent", href=href), "file", href=href)
     return _xml(root)
 
 
@@ -281,13 +287,28 @@ def _assessment_meta(bank, ids):
     return _xml(root)
 
 
+def _collect_files(bank):
+    """The bank with addresses inside the package, and {name in the package: base64}; equal files are stored once."""
+    stored, names, questions = {}, {}, []
+    for q in map(with_safe_names, bank["questions"]):
+        new = {}
+        for f in q.get("files", []):
+            if f["data"] not in names:
+                names[f["data"]] = free_name(f["name"].rpartition("/")[2], stored)
+                stored[names[f["data"]]] = f["data"]
+            new[f["name"]] = names[f["data"]]
+        questions.append(map_texts(q, lambda text: rename(text, new, "%24IMS-CC-FILEBASE%24/images/")) if new else q)
+    return {**bank, "questions": questions}, stored
+
+
 def write_canvas_package(bank, date=None):
     """Return the bytes of a .zip that Canvas Classic Quizzes can import as a QTI package."""
     key = hashlib.sha1(_bank_key(bank).encode("utf-8")).hexdigest()[:12]
     ids = {k: f"qb_{k}_{key}" for k in ("manifest", "assessment", "dependency", "assignment", "assignment_group")}
     a = ids["assessment"]
+    bank, pictures = _collect_files(bank)
     files = {
-        "imsmanifest.xml": _manifest(ids, date or datetime.date.today().isoformat()),
+        "imsmanifest.xml": _manifest(ids, date or datetime.date.today().isoformat(), pictures),
         f"{a}/assessment_meta.xml": _assessment_meta(bank, ids),
         f"{a}/{a}.xml": write_canvas_qti(bank, ident=a),
     }
@@ -296,6 +317,8 @@ def write_canvas_package(bank, date=None):
         zf.writestr(zipfile.ZipInfo("non_cc_assessments/"), b"")
         for name, text in files.items():
             zf.writestr(name, text)
+        for name, data in pictures.items():
+            zf.writestr(f"images/{name}", base64.b64decode(data))
     return buf.getvalue()
 
 

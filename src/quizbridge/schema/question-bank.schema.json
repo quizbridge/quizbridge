@@ -127,6 +127,31 @@
         "metadata": {
           "type": "object"
         },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Pictures and other files of this question. Texts show them as @@PLUGINFILE@@/name (URL-encoded).",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "data"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "File name; may start with folders: data/prices.csv"
+              },
+              "data": {
+                "type": "string",
+                "minLength": 1,
+                "contentEncoding": "base64"
+              }
+            }
+          }
+        },
         "choices": {
           "type": "array",
           "minItems": 2,
@@ -211,6 +236,7 @@
                 "feedback",
                 "tags",
                 "metadata",
+                "files",
                 "choices",
                 "shuffle"
               ]
@@ -252,6 +278,7 @@
                 "feedback",
                 "tags",
                 "metadata",
+                "files",
                 "choices",
                 "shuffle"
               ]
@@ -292,6 +319,7 @@
                 "feedback",
                 "tags",
                 "metadata",
+                "files",
                 "answer"
               ]
             },
@@ -324,6 +352,7 @@
                 "feedback",
                 "tags",
                 "metadata",
+                "files",
                 "answers",
                 "case_sensitive"
               ]
@@ -352,6 +381,7 @@
                 "feedback",
                 "tags",
                 "metadata",
+                "files",
                 "answer",
                 "tolerance"
               ]
@@ -385,6 +415,7 @@
                 "feedback",
                 "tags",
                 "metadata",
+                "files",
                 "pairs",
                 "distractors"
               ]
@@ -413,6 +444,7 @@
                 "feedback",
                 "tags",
                 "metadata",
+                "files",
                 "grader_info"
               ]
             }
