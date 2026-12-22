@@ -44,14 +44,18 @@ def main(site, shots=None):
 
         # the example shows its planted flaws
         page.get_by_role("button", name="Try an example").click()
-        expect(page.locator("#sheet li")).to_have_count(10)
+        expect(page.locator("#sheet > li")).to_have_count(10)
         expect(page.locator("#sheet")).to_contain_text("choices b and c say the same")
+        half = page.locator("#sheet > li", has_text="choices b and c say the same")  # the choices themselves must be there to read
+        expect(half.locator(".options li")).to_have_text(["A1/2", "B1/4", "C0.25", "D1"])
+        expect(half.locator(".options .on")).to_have_text(["B"])
         expect(page.locator("#general")).to_contain_text("choice number 2 in 8 of 9")
         shot("example")
 
         # a file goes to every format, and what comes out is read again
         page.set_input_files("#file", SAMPLE)
         expect(page.locator("#summary")).to_contain_text("20 questions")
+        expect(page.locator("#sheet")).to_contain_text("France → Paris")
         for ext in (".xml", ".zip", ".gift", ".json"):
             page.locator(f"input[value='{ext}']").check()
             with page.expect_download() as download:
@@ -64,8 +68,12 @@ def main(site, shots=None):
         expect(page.locator("#done .wrong")).to_contain_text("matching")
         shot("sample")
 
-        # pasted text, and a mistake
+        # pasted text, one broken question among good ones, and a mistake
         page.get_by_role("button", name="Paste text").click()
+        page.locator("#text").fill("Is salt soluble? {T}\n\n::Two keys:: Which? {=a =b ~c}")
+        page.get_by_role("button", name="Read this text").click()
+        expect(page.locator("#summary")).to_contain_text("1 question")
+        expect(page.locator("#skipped")).to_contain_text("'Two keys': more than one choice is marked as the only right one")
         page.locator("#text").fill("Is <b>this</b> <img src=x onerror=alert(1)> safe? {T}")
         page.get_by_role("button", name="Read this text").click()
         expect(page.locator("#summary")).to_contain_text("1 question")
@@ -76,7 +84,7 @@ def main(site, shots=None):
         expect(page.locator("#save")).to_be_hidden()
         page.set_viewport_size({"width": 390, "height": 800})
         page.get_by_role("button", name="Try an example").click()
-        expect(page.locator("#sheet li")).to_have_count(10)
+        expect(page.locator("#sheet > li")).to_have_count(10)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "scrolls sideways on a phone"
         shot("phone")
         browser.close()

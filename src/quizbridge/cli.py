@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from quizbridge.canvas_qti import CanvasQTIError
-from quizbridge.files import READS, WRITERS, dump, extension, load, losses
+from quizbridge.files import READS, WRITERS, BrokenQuestionError, dump, extension, load, losses
 from quizbridge.gift import GiftError
 from quizbridge.item_analysis import ItemAnalysisError, analyse, read_responses, report_dict, report_markdown
 from quizbridge.lms_results import read_canvas_student_analysis, read_moodle_responses
@@ -37,7 +37,7 @@ def _convert(src, dst, skip_unsupported=False):
     try:
         bank = load(src, Path(src).read_bytes(), skipped)
     except (OSError, ValueError) as e:  # the errors of all readers are ValueErrors
-        hint = " (--skip-unsupported converts the rest)" if skipped is None and isinstance(e, (GiftError, MoodleXMLError, CanvasQTIError)) else ""
+        hint = " (--skip-unsupported converts the rest)" if skipped is None and isinstance(e, (GiftError, MoodleXMLError, CanvasQTIError, BrokenQuestionError)) else ""
         print(f"{src}: {e}{hint}", file=sys.stderr)
         return 1
     for msg in skipped or []:
@@ -59,11 +59,14 @@ def _convert(src, dst, skip_unsupported=False):
 
 
 def _review(args):
+    skipped = []
     try:
-        bank = load(args.bank, Path(args.bank).read_bytes())
+        bank = load(args.bank, Path(args.bank).read_bytes(), skipped)
     except (OSError, ValueError) as e:
         print(f"{args.bank}: {e}", file=sys.stderr)
         return 1
+    for msg in skipped:
+        print(f"{args.bank}: not reviewed: {msg}", file=sys.stderr)
     errors = validate_bank(bank)
     if errors:
         for msg in errors:
@@ -114,7 +117,7 @@ def main(argv=None):
     conv.add_argument("src")
     conv.add_argument("dst")
     conv.add_argument("--skip-unsupported", action="store_true",
-                      help="leave out questions of unsupported types (GIFT, Moodle XML and Canvas), listing each one, "
+                      help="leave out questions that are broken or of unsupported types (GIFT, Moodle XML and Canvas), listing each one, "
                            "instead of stopping")
     rev = sub.add_parser("review", help="point out questions with writing flaws, e.g. from an AI tool: repeated choices, "
                                         "answers that give themselves away, patterns in the key")

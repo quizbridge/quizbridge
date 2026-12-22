@@ -35,13 +35,16 @@ textarea { width: 100%; min-height: 9rem; font: inherit; padding: .6rem; border:
 ul.remarks { color: var(--red); padding-left: 1.2rem; margin: 0 0 1rem; max-width: 70ch; }
 
 #sheet { list-style: none; margin: 1rem 0 0; padding: 0; border-block: 1px solid var(--line); }
-#sheet li { display: grid; grid-template-columns: 2.4rem minmax(9.5rem, auto) 1fr; gap: 0 1rem; align-items: start; padding: .4rem .6rem; }
-#sheet li:nth-child(odd) { background: var(--band); }
+#sheet > li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0 1rem; align-items: start; padding: .6rem; }
+#sheet > li:nth-child(odd) { background: var(--band); }
 #sheet .n { text-align: right; color: var(--ink); font-weight: 700; }
-#sheet .answer { overflow-wrap: anywhere; }
-#sheet .stem { min-width: 0; overflow-wrap: anywhere; }
-#sheet .remark { color: var(--red); display: block; }
-.b { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; margin-right: .22rem; border: 1.5px solid var(--ink); border-radius: 50%; font-size: .78rem; line-height: 1; color: var(--ink); background: var(--paper); }
+#sheet .question { min-width: 0; overflow-wrap: anywhere; }
+#sheet .stem { font-weight: 700; }
+#sheet .remark { color: var(--red); margin-top: .3rem; }
+.options { list-style: none; margin: .35rem 0 0; padding: 0; }
+.options li { display: grid; grid-template-columns: auto 1fr; gap: 0 .6rem; align-items: baseline; padding: .12rem 0; }
+.options li.line { display: block; }
+.b { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border: 1.5px solid var(--ink); border-radius: 50%; font-size: .78rem; line-height: 1; color: var(--ink); background: var(--paper); }
 .b.on { background: var(--pencil); border-color: var(--pencil); color: #fff; font-weight: 700; }
 
 fieldset { border: 0; margin: 0 0 1.25rem; padding: 0; }
@@ -53,8 +56,7 @@ fieldset input:checked { background: var(--pencil); border-color: var(--pencil);
 fieldset b { min-width: 8rem; }
 footer { padding-bottom: 3rem; font-size: 1rem; }
 @media (max-width: 40rem) {
-  #sheet li { grid-template-columns: 1.8rem 1fr; }
-  #sheet .stem { grid-column: 2; }
+  #sheet > li { grid-template-columns: 1.8rem 1fr; gap: 0 .6rem; }
   fieldset label { align-items: start; }
   fieldset label span { display: flex; flex-direction: column; }
 }
@@ -111,7 +113,7 @@ footer { padding-bottom: 3rem; font-size: 1rem; }
   </section>
 </main>
 <footer>
-  <p>Checked against the source code of Moodle and Canvas, but not yet tried on many real files: import into a test course first. If a file does not work, <a href="https://github.com/tarisoy/quizbridge/issues">tell us</a>, with the names and answers of students removed.</p>
+  <p>Tried on 292 real files and with a real Moodle, but not yet with a real Canvas: import into a test course first. If a file does not work, <a href="https://github.com/tarisoy/quizbridge/issues">tell us</a>, with the names and answers of students removed.</p>
   <p>quizbridge is free and open source (MIT). <a href="https://github.com/tarisoy/quizbridge">Source code and command line version</a></p>
 </footer>
 
@@ -120,7 +122,7 @@ import json
 from collections import Counter
 
 from quizbridge.files import dump, load, losses
-from quizbridge.gift import slug
+from quizbridge.gift import choice_id, slug
 from quizbridge.review import plain, review_bank
 from quizbridge.validate import validate_bank
 
@@ -131,13 +133,15 @@ bank = None
 
 def row(q):
     if "choices" in q:
-        key = {"bubbles": [["ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26], c["correct"]] for i, c in enumerate(q["choices"])]}
+        key = {"options": [[c["id"].upper(), c["correct"], plain(c["text"]) or c["text"]] for c in q["choices"]]}
     elif q["type"] == "true_false":
-        key = {"bubbles": [["T", q["answer"]], ["F", not q["answer"]]]}
+        key = {"options": [["T", q["answer"], "True"], ["F", not q["answer"], "False"]]}
     elif q["type"] == "numerical":
-        key = {"text": f"{q['answer']}" + (f" ± {q['tolerance']}" if q.get("tolerance") else "")}
+        key = {"lines": ["Answer: " + str(q["answer"]) + (f" ± {q['tolerance']}" if q.get("tolerance") else "")]}
+    elif "pairs" in q:
+        key = {"lines": [f"{plain(p['prompt']) or p['prompt']} → {plain(p['match']) or p['match']}" for p in q["pairs"]]}
     else:
-        key = {"text": " / ".join(q["answers"]) if "answers" in q else f"{len(q['pairs'])} pairs" if "pairs" in q else "graded by you"}
+        key = {"lines": ["Accepted: " + " / ".join(q["answers"]) if "answers" in q else "Graded by you"]}
     return {"id": q["id"], "stem": plain(q["stem"]) or q.get("title", q["id"]), **key}
 
 
@@ -152,7 +156,10 @@ def open_file(name, data):
     if errors:
         return json.dumps({"errors": errors[:10], "skipped": skipped})
     bank = found
-    review = review_bank(bank)
+    # the remarks name choices by letter, so give them the letters that the page shows
+    shown = {**bank, "questions": [{**q, "choices": [{**c, "id": choice_id(i)} for i, c in enumerate(q["choices"])]} if "choices" in q else q
+                                   for q in bank["questions"]]}
+    review = review_bank(shown)
     single = {}
     for f in review:
         if len(f["questions"]) == 1:
@@ -163,7 +170,7 @@ def open_file(name, data):
         "title": bank["title"], "types": types.most_common(), "skipped": skipped,
         "general": [f"{f['message']} (questions {', '.join(str(number[i]) for i in f['questions'])})"
                     for f in review if len(f["questions"]) > 1],
-        "rows": [{**row(q), "remarks": single.get(q["id"], [])} for q in bank["questions"]]})
+        "rows": [{**row(q), "remarks": single.get(q["id"], [])} for q in shown["questions"]]})
 
 
 def save(ext):
@@ -229,12 +236,18 @@ function sheetRow(q, i) {
   const li = document.createElement("li");
   const add = (parent, cls, text) => parent.appendChild(Object.assign(document.createElement("span"), { className: cls, textContent: text }));
   add(li, "n", i + 1);
-  const answer = add(li, "answer", q.text ?? "");
-  for (const [letter, on] of q.bubbles ?? []) add(answer, on ? "b on" : "b", letter);
-  if (q.bubbles) answer.setAttribute("aria-label", "Correct: " + q.bubbles.filter((b) => b[1]).map((b) => b[0]).join(", "));
-  if (q.bubbles) answer.setAttribute("role", "img");
-  const stem = add(li, "stem", q.stem);
-  for (const remark of q.remarks) add(stem, "remark", remark);
+  const body = li.appendChild(Object.assign(document.createElement("div"), { className: "question" }));
+  add(body, "stem", q.stem);
+  const options = body.appendChild(Object.assign(document.createElement("ul"), { className: "options" }));
+  for (const [letter, on, text] of q.options ?? []) {
+    const option = options.appendChild(document.createElement("li"));
+    const bubble = add(option, on ? "b on" : "b", letter);
+    if (on) bubble.setAttribute("aria-label", letter + ", marked correct");
+    if (on) bubble.setAttribute("role", "img");
+    add(option, "", text);
+  }
+  for (const line of q.lines ?? []) options.appendChild(Object.assign(document.createElement("li"), { textContent: line, className: "line" }));
+  for (const remark of q.remarks) body.appendChild(Object.assign(document.createElement("div"), { className: "remark", textContent: remark }));
   return li;
 }
 

@@ -15,6 +15,7 @@ BANK_META = "// @quizbridge-bank "
 # Kept in the meta comment because GIFT has no syntax for them.
 LOSSY = ["points", "tags", "metadata", "case_sensitive", "shuffle", "grader_info"]
 FORMAT = re.compile(r"^\[(html|moodle|plain|markdown)\]")
+ID_LIMIT = 100  # the size of Moodle's database column for id numbers; a longer one stops the whole import
 WEIGHT = re.compile(r"%(-?\d{1,3}(?:\.\d*)?)%")
 NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 
@@ -130,7 +131,7 @@ def uneven_weights(q, weights):
     """Weights a reader must keep, by choice id; empty when the even ones say the same."""
     ids = [c["id"] for c in q["choices"]]
     if q["type"] == "single_choice":
-        return {i: w for i, w in zip(ids, weights) if 0 < w < 100}
+        return {i: w for i, w in zip(ids, weights) if w not in (0, 100)}  # also minus points for a wrong choice
     if not any(c["correct"] for c in q["choices"]) or all(abs(a - b) < 0.01 for a, b in zip(weights, even_weights(q))):
         return {}
     return dict(zip(ids, weights))
@@ -151,7 +152,7 @@ def write_gift(bank):
         if ids != [choice_id(i) for i in range(len(ids))]:
             meta["choice_ids"] = ids
         lines.append(META + json.dumps(meta, ensure_ascii=False))
-        lines.append(" ".join([f"// [id:{q['id']}]"] + ["[tag:" + tag.replace("]", "\\]") + "]" for tag in q.get("tags", [])]))
+        lines.append(" ".join(["//"] + [f"[id:{q['id']}]"] * (len(q["id"]) <= ID_LIMIT) + ["[tag:" + tag.replace("]", "\\]") + "]" for tag in q.get("tags", [])]))
         general = f" ####{_esc_formatted(fb['general'])}" if "general" in fb else ""
         lines.append(f"::{_esc(q.get('title', q['id']))}::[markdown]{_esc(q['stem'])} {{{_answers(q)}{general}}}")
         lines.append("")
@@ -187,7 +188,8 @@ def _answers(q):
         return " ".join(out + [f"=%{_weight(w)}%{_esc_formatted(a)}" for a, w in partial.items()])
     if t == "numerical":
         tol = q.get("tolerance", 0)
-        return "#" + _num(q["answer"]) + (f":{_num(tol)}" if tol else "")
+        # Moodle takes a bare 0 for "no answer"
+        return "#" + _num(q["answer"]) + (f":{_num(tol)}" if tol or not q["answer"] else "")
     if t == "matching":
         # the first "->" separates the two sides, so one inside a prompt is written as an HTML entity;
         # a pair without a prompt is Moodle's way to add an extra wrong answer
@@ -283,7 +285,7 @@ def _question(body, meta, number):
     q["type"] = None
     if title:
         q["title"] = title
-    q["stem"] = _text(stem)
+    q["stem"] = _text(stem) or name or ""  # some files have the whole question between the :: marks
 
     *block, general = _split(body[open_ + 1:close], "####")
     if not block:
@@ -405,7 +407,7 @@ def _parse_answers(q, block, feedback, number):
         partial = uneven_weights(q, weights)
     else:
         q["type"] = "short_answer"
-        q["answers"] = [c["text"] for c in choices if c["correct"]]
+        q["answers"] = list(dict.fromkeys(c["text"] for c in choices if c["correct"]))
         partial = {c["text"]: w for c, w in zip(choices, weights) if 0 < w < 100}
     if partial:  # half-right answers are not right answers; keep their weight
         q["metadata"] = {"partial_credit": partial}

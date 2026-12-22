@@ -1,9 +1,8 @@
 name: Web page
 
-# Publishes web/ to GitHub Pages with every release. Needs Settings > Pages > Source: GitHub Actions.
+# Publishes web/ to GitHub Pages. release.yml starts it on main after every release: the github-pages
+# environment refuses deployments from a tag. Needs Settings > Pages > Source: GitHub Actions.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:

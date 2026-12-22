@@ -6,10 +6,11 @@ ids, correct/incorrect feedback of types without it, bank title/language) go in 
 Moodle ignores.
 """
 import json
+import math
 import re
 import xml.etree.ElementTree as ET
 
-from quizbridge.gift import choice_id, choice_weights, partial_credit, slug, uneven_weights
+from quizbridge.gift import ID_LIMIT, choice_id, choice_weights, partial_credit, slug, uneven_weights
 
 META = "quizbridge "
 TYPES = {
@@ -72,6 +73,8 @@ def _write_question(q):
         meta["choice_ids"] = ids
     if t in ("short_answer", "numerical", "essay") and {"correct", "incorrect"} & q.get("feedback", {}).keys():
         meta["feedback"] = {k: v for k, v in q["feedback"].items() if k != "general"}
+    if len(q["id"]) > ID_LIMIT:
+        meta["id"] = q["id"]
     if meta:
         el.append(_comment(meta))
 
@@ -82,7 +85,8 @@ def _write_question(q):
         _text(el, "generalfeedback", fb["general"])
     if "points" in q:
         ET.SubElement(el, "defaultgrade").text = _num(q["points"])
-    ET.SubElement(el, "idnumber").text = q["id"]
+    if len(q["id"]) <= ID_LIMIT:
+        ET.SubElement(el, "idnumber").text = q["id"]
 
     if t in ("single_choice", "multiple_choice"):
         ET.SubElement(el, "single").text = "true" if t == "single_choice" else "false"
@@ -190,7 +194,7 @@ def _read_question(el, n):
     meta = _meta(el)
     name = (_get(el, "name/text") or "").strip()
     # Moodle allows any characters in an id number ("T & F")
-    qid = next((s for s in (slug(_get(el, "idnumber") or ""), slug(name)) if s), f"q{n}")
+    qid = next((s for s in (meta.get("id"), slug(_get(el, "idnumber") or ""), slug(name)) if s), f"q{n}")
     q = {"id": qid, "type": None}
     if name and name != qid:
         q["title"] = name
@@ -248,6 +252,7 @@ def _read_question(el, n):
                 partial[text] = fraction
         if not q["answers"]:
             raise MoodleXMLError(f"question {n}: short-answer question without a full-credit answer")
+        q["answers"] = list(dict.fromkeys(q["answers"]))
         usecase = _get(el, "usecase")
         if usecase is not None and usecase.strip() == "1":
             q["case_sensitive"] = True
@@ -256,7 +261,13 @@ def _read_question(el, n):
         right = [a for a in answers if float(a.get("fraction", "0")) > 0]
         if len(right) != 1 or float(right[0].get("fraction")) < 100:
             raise MoodleXMLError(f"question {n}: numerical questions need exactly one accepted answer, worth full credit")
-        q["answer"] = _parse_num(_get(right[0], "text"))
+        value = (_get(right[0], "text") or "").strip()
+        try:
+            q["answer"] = _parse_num(value)
+        except (ValueError, OverflowError):
+            q["answer"] = math.inf
+        if not math.isfinite(q["answer"]):
+            raise MoodleXMLError(f"question {n}: the numerical answer {value!r} is not a number")
         tol = _get(right[0], "tolerance")
         if tol is not None and float(tol):
             q["tolerance"] = _parse_num(tol)

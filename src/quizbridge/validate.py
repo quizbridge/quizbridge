@@ -27,6 +27,30 @@ def _duplicates(values):
     return dups
 
 
+# (last name in the path, rule of the schema) -> what is wrong, for people who never saw the schema
+PROBLEMS = {
+    ("choices", "contains"): "no correct answer is marked",
+    ("choices", "maxContains"): "more than one choice is marked as the only right one",
+    ("choices", "minItems"): "it has fewer than two choices",
+    ("text", "minLength"): "a choice has no text",
+    ("stem", "minLength"): "it has no question text",
+    ("answers", "minItems"): "it has no accepted answer",
+    ("answers", "minLength"): "an accepted answer is empty",
+    ("pairs", "minItems"): "a matching question needs at least two pairs",
+    ("prompt", "minLength"): "a matching pair is incomplete",
+    ("match", "minLength"): "a matching pair is incomplete",
+}
+
+
+def question_problem(q):
+    """What is wrong with one question, in words; None if nothing is."""
+    bank = {"schema_version": "0.1", "title": "-", "questions": [q]}
+    for e in _validator().iter_errors(bank):
+        name = next((p for p in reversed(e.absolute_path) if isinstance(p, str)), "")
+        return PROBLEMS.get((name, e.validator)) or f"{_path(list(e.absolute_path)[2:])}: {e.message[:200]}"
+    return next((m.split(": ", 1)[1] for m in validate_bank(bank)), None)
+
+
 def validate_bank(data):
     """Return a list of error messages; an empty list means the bank is valid."""
     errors = [
