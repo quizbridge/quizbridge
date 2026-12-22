@@ -9,7 +9,7 @@ they are the same after being written as a Canvas package and read again. 163 GI
 shows them without a text: their authors put the whole question between the `::` marks, and we use that as the text.
 A question with pictures or other files counts only when, besides that, every file is in our copy byte for byte, next to the same text.
 
-| Format | Files | Questions | Intact with 0.2.0 | Intact with 0.2.1 | With pictures |
+| Format | Files | Questions | Intact with 0.2.0 | Intact with 0.2.1 | Intact with 0.3.0 |
 |---|---:|---:|---:|---:|---:|
 | Moodle XML | 137 | 17,481 | 8,459 (48%) | 10,812 (62%) | 14,173 (81%) |
 | GIFT | 119 | 8,535 | 7,503 (88%) | 8,463 (99%) | 8,463 (99%) |

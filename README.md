@@ -10,7 +10,7 @@ Three ways to use it:
 - **On the command line:** see below.
 - **From Python:** `from quizbridge import validate_bank, review_bank`.
 
-> Status: early development (0.2). What we write is imported into a real Moodle for every change, and what Canvas's own exporter code writes is read by us, with random questions each. Of 26,932 questions in 292 real files from public repositories, 87.2% come through intact (74.7% with 0.2.1, the version on PyPI, which leaves pictures behind); [what stops the others](https://github.com/tarisoy/quizbridge/blob/main/docs/real-files.md) is mostly cloze questions. Not tried on a live Canvas yet; see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
+> Status: early development (0.3). What we write is imported into a real Moodle for every change, and what Canvas's own exporter code writes is read by us, with random questions each. Of 26,932 questions in 292 real files from public repositories, 87.2% come through intact; [what stops the others](https://github.com/tarisoy/quizbridge/blob/main/docs/real-files.md) is mostly cloze questions. Pictures come along from Moodle XML, **but not yet from Canvas files**. Not tried on a live Canvas yet; see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
 
 ## Quick start
 
@@ -158,7 +158,8 @@ The report may be in any language (columns are recognised by their order, true/f
 - Nothing has been tried on a live Canvas site, or on real result exports of Canvas or Moodle.
 - Feedback that belongs to one answer of a short-answer or numerical question has no place in Canvas and Markdown files; `convert` says so.
 - `*` stands for any text in a Moodle short answer, but not in Canvas; it is copied as it is.
-- Pictures and other files are carried over from Moodle XML to Moodle XML, Canvas packages and JSON. GIFT, Markdown and a single `.qti.xml` have no place for them, and pictures in Canvas files are not read yet; `convert` says how many questions are affected. How Canvas shows them was checked with its conversion tool and its source code, not on a live site.
+- **Pictures in files that come from Canvas (`.zip`, `.imscc`, QTI) are not carried over**, to any format. The question arrives with a broken picture; `convert` and the web page say how many questions are affected.
+- Pictures and other files in Moodle XML are carried over to Moodle XML, Canvas packages (`.zip`) and JSON. GIFT, Markdown and a single `.qti.xml` have no place for them; `convert` says so. That Canvas finds the pictures was checked with its conversion tool and its source code, not on a live site.
 - Numerical questions with several accepted answers, cloze, calculated and drag-and-drop questions are not supported. `--skip-unsupported` leaves them out, and broken questions too, names each one, and converts the rest.
 - `review` has been tried on our own examples and on the example questions in Moodle's source code, not on a large real bank; how often its findings are useful is not measured.
 - Exports of Canvas New Quizzes may differ from what we read; they were not checked.
