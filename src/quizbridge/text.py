@@ -21,6 +21,7 @@ def decode(data):
         except (TypeError, LookupError, UnicodeDecodeError):
             raise ValueError("the file is not saved as UTF-8; open it in the program it comes from, or in a text editor, "
                              "and save it again as UTF-8 (in Excel: \"CSV UTF-8\")") from None
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     return DECLARED.sub(r"\1", text, count=1)  # it is text now; what it says about bytes would mislead the XML reader
 
 

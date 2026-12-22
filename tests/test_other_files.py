@@ -127,7 +127,8 @@ def test_a_report_can_go_to_a_file_on_windows():
 
 def test_validate_reads_what_convert_reads(tmp_path, capsys):
     # an answer copied from a chatbot with its ``` fence, and a file that is not JSON
-    (tmp_path / "chat.json").write_text("```json\n" + BANK.read_text("utf-8") + "\n```\n", "utf-8")
+    text = "```json\n" + BANK.read_text("utf-8") + "\n```\n"
+    (tmp_path / "chat.json").write_bytes(text.replace("\n", "\r\n").encode())  # as Windows saves it
     (tmp_path / "quiz.gift").write_text(GIFT, "utf-8")
     assert main(["validate", str(tmp_path / "chat.json"), str(tmp_path / "quiz.gift")]) == 0
     assert capsys.readouterr().out.count(": ok") == 2
