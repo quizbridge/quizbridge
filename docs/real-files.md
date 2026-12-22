@@ -34,6 +34,18 @@ counted once, went from 69.6% to 83.8% and, with pictures, 88.4%.
 
 (Rows 2 and 3 grew a little when whole files stopped failing; the numbers are the ones after the fix.)
 
+## Pictures
+
+3,371 questions of supported types have a file: 2,866 a picture, 505 an Excel table (all from one repository). 3,361 are intact
+(99.7%); the other 10 have no right answer and are left out with that reason. The 3,359 in the table above are the ones that failed only because of the file.
+
+We opened 3,360 of them in the installed Moodle, in a browser: 2,855 pictures were shown, 505 tables could be downloaded, none was
+broken. The last one has its picture in another place than the question text and was only compared byte for byte.
+
+- 100 more questions name a picture that is not in the file, without Moodle's marker. They are copied as they are, and nothing says so.
+- 1,185 cloze questions have pictures too; they are left out with their type.
+- For Canvas, its own conversion tool finds a file in the package for each of the 5,110 addresses. A live Canvas was not tried.
+
 ## Into a real Moodle
 
 Everything that could be read was also imported, as Moodle XML and as GIFT, into an installed Moodle 5.1
@@ -45,7 +57,7 @@ too, and one text loses a space. The first try was much worse, 4,379, for three 
 - GIFT with a numerical answer 0 is refused as a whole ("no answers found"),
 - a numerical answer such as `Inf` stops the import half way.
 
-All three are fixed, and CI now installs a Moodle for every change.
+All three are fixed. The same import with pictures gave the same 5 differences. CI now installs a Moodle for every change.
 
 ## How the files were chosen
 
