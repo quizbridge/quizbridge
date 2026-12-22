@@ -9,6 +9,10 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-22 — 0.2.0 (branch `release-0.2.0`)
+
+- The web page is online: https://tarisoy.github.io/quizbridge/ (Settings > Pages > Source: GitHub Actions is set). Tried there: a Moodle XML sample to a Canvas package, and questions written by Canvas's exporter code to Moodle XML, both pasted as text.
+
 ## 2026-12-22 — For people without a command line (branch `for-everyone`)
 
 - Purpose written down in `ROADMAP.md`; the web page and the Canvas reader follow from it.

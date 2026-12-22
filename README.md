@@ -6,11 +6,11 @@
 
 Three ways to use it:
 
-- **In the browser:** a [web page](https://github.com/tarisoy/quizbridge/blob/main/web/index.html) for people who do not use a command line. The conversion runs inside the page, so the file never leaves the computer. (Not online yet; it will be published with the next release.)
+- **In the browser:** the [web page](https://tarisoy.github.io/quizbridge/) for people who do not use a command line. The conversion runs inside the page, so the file never leaves the computer.
 - **On the command line:** see below.
 - **From Python:** `from quizbridge import validate_bank, review_bank`.
 
-> Status: early development (0.1). What we write is read by the importer code of Moodle itself in CI, and what Canvas's own exporter code writes is read by us, with thousands of random questions each. Nothing has been tried on a live Moodle or Canvas site yet — see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
+> Status: early development (0.2). What we write is read by the importer code of Moodle itself in CI, and what Canvas's own exporter code writes is read by us, with thousands of random questions each. Nothing has been tried on a live Moodle or Canvas site yet — see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
 
 ## Quick start
 
@@ -49,7 +49,7 @@ Every LMS speaks a slightly different quiz format: Canvas QTI 1.2, QTI 2.1/3.0, 
 | GIFT | yes | yes |
 | Moodle XML | yes | yes |
 | text2qti Markdown | yes | yes, except matching |
-| Canvas Classic Quizzes, QTI 1.2 (`.zip`, `.qti.xml`; course exports `.imscc`) | yes (new since 0.1.0) | yes |
+| Canvas Classic Quizzes, QTI 1.2 (`.zip`, `.qti.xml`; course exports `.imscc`) | yes | yes |
 | QTI 2.1 / 3.0 | planned | planned |
 
 ## Question types
@@ -69,9 +69,9 @@ quizbridge review examples/ai-draft.json
 quizbridge convert examples/sample-bank.json bank.gift   # JSON -> GIFT
 quizbridge convert bank.gift bank.json                   # GIFT -> JSON
 quizbridge convert bank.gift bank.xml                    # GIFT -> Moodle XML
-quizbridge convert bank.xml bank.md                      # Moodle XML -> text2qti Markdown
-quizbridge convert bank.md quiz.qti.xml                  # -> Canvas QTI 1.2 assessment XML
-quizbridge convert bank.md quiz.zip                      # -> Canvas import package (Classic Quizzes)
+quizbridge convert bank.xml quiz.qti.xml                 # Moodle XML -> Canvas QTI 1.2 assessment XML
+quizbridge convert bank.xml quiz.zip                     # Moodle XML -> Canvas import package (Classic Quizzes)
+quizbridge convert examples/ai-draft.json draft.md       # JSON -> text2qti Markdown
 quizbridge convert canvas_export.zip bank.xml            # Canvas quiz export -> Moodle XML
 quizbridge convert export.xml bank.json --skip-unsupported   # leave out cloze, drag-and-drop, ...; lists each one
 ```
@@ -97,14 +97,13 @@ findings = review_bank(bank_dict)   # [{"rule": ..., "message": ..., "questions"
 
 ## Questions from an AI tool
 
-> New since 0.1.0; until the next release install with `pip install git+https://github.com/tarisoy/quizbridge`.
-
 `validate` says whether a file is well formed. `review` looks for flaws that let students guess the answer or that make the key wrong, which are common in questions written by chatbots (and by people in a hurry):
 
 ```console
 $ quizbridge review examples/ai-draft.json
 half: choices b and c say the same, but only one is marked correct [same-answer-right-and-wrong]
 churn: the correct choice is much longer than the others (91 against at most 13 characters) [longest-is-correct]
+...
 tcp: asks for the exception without emphasis; write the word in bold or capitals [unmarked-negative]
 ...
 price-elastic, half, churn, roaming, tcp, ...: the correct answer is choice number 2 in 8 of 9 single-choice questions; turn on shuffling or reorder the choices [position-pattern]
