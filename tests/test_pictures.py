@@ -129,3 +129,11 @@ def test_wrong_files_in_a_json_bank_are_named():
     bank["questions"][1]["files"] = [{"name": "a.png", "data": "no base64!"}, {"name": "a.png", "data": b64(STEM)}]
     assert validate_bank(bank) == ["questions[1].files: duplicate file name 'a.png'",
                                    "questions[1].files: the data of 'a.png' is not base64"]
+
+
+def test_a_picture_on_the_author_s_own_disk_is_reported():
+    texts = {'<img alt="a" src="img/a.png">': True, "![a](a.png)": True, "<img src='https://example.org/a.png'>": False,
+             "![a](https://example.org/a.png)": False, '<img src="data:image/png;base64,AAAA">': False, "f[x](y) ![not a picture": False}
+    for text, absent in texts.items():
+        bank = {"schema_version": "0.1", "title": "t", "questions": [{"id": "a", "type": "essay", "stem": text}]}
+        assert bool(losses(bank, ".xml")) == absent, text

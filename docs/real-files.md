@@ -42,7 +42,7 @@ counted once, went from 69.6% to 83.8% and, with pictures, 88.4%.
 We opened 3,360 of them in the installed Moodle, in a browser: 2,855 pictures were shown, 505 tables could be downloaded, none was
 broken. The last one has its picture in another place than the question text and was only compared byte for byte.
 
-- 100 more questions name a picture that is not in the file, without Moodle's marker. They are copied as they are, and nothing says so.
+- 6 GIFT questions name a picture on their author's own disk. They are copied as they are and count as intact, and `convert` says that the picture is not there.
 - 1,185 cloze questions have pictures too; they are left out with their type.
 - For Canvas, its own conversion tool finds a file in the package for each of the 5,110 addresses. A live Canvas was not tried.
 

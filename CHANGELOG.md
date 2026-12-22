@@ -4,7 +4,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## Unreleased
 
-- Added: pictures and other files inside Moodle XML questions are carried over to Moodle XML, Canvas packages (`.zip`) and JSON (`files` in a question: name and base64 data). `convert` says when a format has no place for them, and when a text shows a file that the source does not contain.
+- Added: pictures and other files inside Moodle XML questions are carried over to Moodle XML, Canvas packages (`.zip`) and JSON (`files` in a question: name and base64 data). `convert` says when a format has no place for them, and when a text shows a file that the source does not contain, or a picture on the author's own disk.
 
 ## 0.2.1
 

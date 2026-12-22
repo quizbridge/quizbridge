@@ -11,6 +11,8 @@ from urllib.parse import quote, unquote
 
 # in quotes the name may contain spaces, as in exports that did not encode it
 REF = re.compile(r"""(?<=")@@PLUGINFILE@@/[^"<>]+|(?<=')@@PLUGINFILE@@/[^'<>]+|@@PLUGINFILE@@/[^\s"'<>)\\]+""")
+# a picture on the author's own disk: an address without https:, data:, @@PLUGINFILE@@ or $IMS-CC-FILEBASE$
+LOCAL = re.compile(r"""<img\b[^>]*?\bsrc\s*=\s*["'](?![@$%/#])([^"':]+)["']|!\[[^\]]*\]\((?![@$%/#])([^):\s]+)(?=[\s)])""", re.I)
 
 
 def is_base64(data):
@@ -74,6 +76,6 @@ def with_safe_names(q):
 
 def missing(q):
     """The names of the files that a question shows but does not hold."""
-    names = set()
-    map_texts(q, lambda text: names.update(shown(text)))
-    return names - {f["name"] for f in q.get("files", [])}
+    names, local = set(), set()
+    map_texts(q, lambda text: (names.update(shown(text)), local.update(a or b for a, b in LOCAL.findall(text))))
+    return names - {f["name"] for f in q.get("files", [])} | local
