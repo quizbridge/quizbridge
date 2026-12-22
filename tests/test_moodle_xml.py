@@ -169,4 +169,4 @@ def test_convert_says_when_weights_are_lost(tmp_path, capsys):
 def test_convert_says_when_images_are_left_behind(tmp_path, capsys):
     (tmp_path / "bank.xml").write_text(WEIGHTS.replace("Pick two", '&lt;img src="@@PLUGINFILE@@/map.png"&gt;'))
     assert main(["convert", str(tmp_path / "bank.xml"), str(tmp_path / "bank.gift")]) == 0
-    assert "1 question(s) use images or other files" in capsys.readouterr().err
+    assert "1 question(s) show pictures or other files that are not in the source file" in capsys.readouterr().err

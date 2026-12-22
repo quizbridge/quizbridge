@@ -7,17 +7,18 @@ them, or generated them with their own scripts; none of them is ours. The files 
 text, answers, weights, feedback, pairs (white space aside). Files from Canvas and text2qti, which Moodle cannot read, count when
 they are the same after being written as a Canvas package and read again. 163 GIFT questions are counted as intact although Moodle
 shows them without a text: their authors put the whole question between the `::` marks, and we use that as the text.
+A question with pictures or other files counts only when, besides that, every file is in our copy byte for byte, next to the same text.
 
-| Format | Files | Questions | Intact with 0.2.0 | Intact with 0.2.1 |
-|---|---:|---:|---:|---:|
-| Moodle XML | 137 | 17,481 | 8,459 (48%) | 10,812 (62%) |
-| GIFT | 119 | 8,535 | 7,503 (88%) | 8,463 (99%) |
-| Canvas QTI 1.2 | 23 | 776 | 706 (91%) | 706 (91%) |
-| text2qti Markdown | 13 | 140 | 140 (100%) | 140 (100%) |
-| **All** | **292** | **26,932** | **16,808 (62.4%)** | **20,121 (74.7%)** |
+| Format | Files | Questions | Intact with 0.2.0 | Intact with 0.2.1 | With pictures |
+|---|---:|---:|---:|---:|---:|
+| Moodle XML | 137 | 17,481 | 8,459 (48%) | 10,812 (62%) | 14,173 (81%) |
+| GIFT | 119 | 8,535 | 7,503 (88%) | 8,463 (99%) | 8,463 (99%) |
+| Canvas QTI 1.2 | 23 | 776 | 706 (91%) | 706 (91%) | 706 (91%) |
+| text2qti Markdown | 13 | 140 | 140 (100%) | 140 (100%) | 140 (100%) |
+| **All** | **292** | **26,932** | **16,808 (62.4%)** | **20,121 (74.7%)** | **23,482 (87.2%)** |
 
 One repository holds 13,000 of the questions (100 variants of each) and another 6,205. The average of the 44 repositories, each
-counted once, went from 69.6% to 83.8%.
+counted once, went from 69.6% to 83.8% and, with pictures, 88.4%.
 
 ## What was in the way
 
@@ -25,13 +26,25 @@ counted once, went from 69.6% to 83.8%.
 |---:|---:|---:|---|---|
 | 3,196 | 37 | 12 | one broken question cost the whole file | fixed: that question is named and left out |
 | 3,209 | 28 | 6 | cloze, calculated and other types that are not supported | listed, left out |
-| 3,359 | 19 | 5 | pictures are not carried over | the number of questions is reported |
+| 3,359 | 19 | 5 | pictures and other files were not carried over | carried over to Moodle XML, Canvas and JSON |
 | 462 | 8 | 3 | minus points for a wrong single choice became 0, without a word | fixed |
 | 124 | 37 | 14 | broken in the file (no right answer, an empty choice, ...) or scored in a way we do not read | listed, left out |
 | 87 | 8 | 4 | the XML is damaged; Moodle cannot read it either | reported |
 | 43 | 27 | 9 | feedback of single short and numerical answers was dropped, without a word | fixed; Canvas and Markdown have no place for it, and `convert` says so |
 
 (Rows 2 and 3 grew a little when whole files stopped failing; the numbers are the ones after the fix.)
+
+## Pictures
+
+3,371 questions of supported types have a file: 2,866 a picture, 505 an Excel table (all from one repository). 3,361 are intact
+(99.7%); the other 10 have no right answer and are left out with that reason. The 3,359 in the table above are the ones that failed only because of the file.
+
+We opened 3,360 of them in the installed Moodle, in a browser: 2,855 pictures were shown, 505 tables could be downloaded, none was
+broken. The last one has its picture in another place than the question text and was only compared byte for byte.
+
+- 6 GIFT questions name a picture on their author's own disk. They are copied as they are and count as intact, and `convert` says that the picture is not there.
+- 1,185 cloze questions have pictures too; they are left out with their type.
+- For Canvas, its own conversion tool finds a file in the package for each of the 5,110 addresses. A live Canvas was not tried.
 
 ## Into a real Moodle
 
@@ -44,7 +57,7 @@ too, and one text loses a space. The first try was much worse, 4,379, for three 
 - GIFT with a numerical answer 0 is refused as a whole ("no answers found"),
 - a numerical answer such as `Inf` stops the import half way.
 
-All three are fixed, and CI now installs a Moodle for every change.
+All three are fixed. The same import with pictures gave the same 5 differences. CI now installs a Moodle for every change.
 
 ## How the files were chosen
 

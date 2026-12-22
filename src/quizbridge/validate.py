@@ -4,6 +4,8 @@ from importlib.resources import files
 
 from jsonschema import Draft202012Validator
 
+from quizbridge.attachments import is_base64
+
 
 @cache
 def _validator():
@@ -69,4 +71,8 @@ def validate_bank(data):
             errors.append(f"questions[{i}].choices: duplicate choice id {cid!r}")
         for prompt in _duplicates(p["prompt"] for p in q.get("pairs", [])):
             errors.append(f"questions[{i}].pairs: duplicate prompt {prompt!r}")
+        for name in _duplicates(f["name"] for f in q.get("files", [])):
+            errors.append(f"questions[{i}].files: duplicate file name {name!r}")
+        errors += [f"questions[{i}].files: the data of {f['name']!r} is not base64"
+                   for f in q.get("files", []) if not is_base64(f["data"])]
     return errors

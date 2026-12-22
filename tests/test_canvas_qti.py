@@ -124,6 +124,7 @@ def test_package_layout_and_references(tmp_path):
     data = write_canvas_package(NO_MATCHING, date="2026-12-19")
     assert data == write_canvas_package(NO_MATCHING, date="2026-12-19")  # deterministic
     zf = zipfile.ZipFile(io.BytesIO(data))
+    assert {e.date_time[0] for e in zf.infolist()} == {1980}  # not the time of day, or it changes every two seconds
     names = set(zf.namelist())
     cp = {"cp": "http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1"}
     manifest = ET.fromstring(zf.read("imsmanifest.xml"))

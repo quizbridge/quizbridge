@@ -10,6 +10,7 @@ import math
 import re
 import xml.etree.ElementTree as ET
 
+from quizbridge.attachments import free_name, is_base64, rename, shown, with_safe_names
 from quizbridge.gift import ID_LIMIT, answer_notes, choice_id, choice_weights, keep_notes, partial_credit, slug, uneven_weights
 
 META = "quizbridge "
@@ -49,7 +50,7 @@ def write_moodle_xml(bank):
     quiz = ET.Element("quiz")
     quiz.append(_comment({k: bank[k] for k in ("title", "language") if k in bank}))
     for q in bank["questions"]:
-        quiz.append(_write_question(q))
+        quiz.append(_write_question(with_safe_names(q)))
     ET.indent(quiz)
     # Texts with < > & go in CDATA, as in Moodle's own exports: its reader drops line breaks next to
     # escaped characters. ElementTree cannot write CDATA, so put markers in and swap them afterwards.
@@ -147,7 +148,25 @@ def _write_question(q):
         tags = ET.SubElement(el, "tags")
         for tag in q["tags"]:
             ET.SubElement(ET.SubElement(tags, "tag"), "text").text = tag
+    if "files" in q:
+        _write_files(el, q["files"])
     return el
+
+
+def _write_files(el, files):
+    """Moodle looks for a file next to the text that shows it; files that no text shows go to the question text."""
+    data = {f["name"]: f["data"] for f in files}
+    places = [(holder, shown(_get(holder, "text"))) for holder in el.iter() if holder.find("text") is not None]
+    unused = data.keys() - set().union(*(names for _, names in places))
+    for holder, names in places:
+        if holder.tag == "questiontext":
+            names |= unused
+        at = list(holder).index(holder.find("text")) + 1
+        for name in sorted(names & data.keys(), reverse=True):
+            folder, _, base = name.rpartition("/")
+            f = ET.Element("file", {"name": base, "path": f"/{folder}/" if folder else "/", "encoding": "base64"})
+            f.text = data[name]
+            holder.insert(at, f)
 
 
 # ---------------------------------------------------------------- reader
@@ -200,8 +219,28 @@ def read_moodle_xml(text, title="Imported from Moodle XML", skipped=None):
     return bank
 
 
+def _read_files(el):
+    """All files of a question. Moodle keeps them per text, so two texts may use one name for different files."""
+    files = {}
+    for holder in el.iter():
+        new = {}
+        for f in holder.findall("file"):
+            name = f"{f.get('path', '/')}/{f.get('name', '')}".strip("/")
+            name = re.sub("/+", "/", name)
+            data = "".join((f.text or "").split())
+            if f.get("encoding") != "base64" or not name or not is_base64(data):
+                continue
+            if files.get(name, data) != data:
+                new[name] = free_name(name, files)
+            files[new.get(name, name)] = data
+        if new and holder.find("text") is not None:
+            holder.find("text").text = rename(_get(holder, "text"), new)
+    return [{"name": name, "data": files[name]} for name in sorted(files)]
+
+
 def _read_question(el, n):
     mtype = el.get("type")
+    files = _read_files(el)
     meta = _meta(el)
     name = (_get(el, "name/text") or "").strip()
     # Moodle allows any characters in an id number ("T & F")
@@ -307,6 +346,8 @@ def _read_question(el, n):
     tags = [t.text.strip() for t in el.findall("tags/tag/text") if t.text and t.text.strip()]
     if tags:
         q["tags"] = tags
+    if files:
+        q["files"] = files
     if mtype in ("shortanswer", "numerical"):
         keep_notes(q, [_note(a, mtype) for a in answers])
     if partial or "metadata" in meta:

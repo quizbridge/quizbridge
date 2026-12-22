@@ -68,6 +68,20 @@ def main(site, shots=None):
         expect(page.locator("#done .wrong")).to_contain_text("matching")
         shot("sample")
 
+        # a picture goes along to Canvas; GIFT has no place for it, and the page says so
+        page.set_input_files("#file", {"name": "picture.xml", "mimeType": "text/xml", "buffer": b"""<quiz><question type="essay">
+            <questiontext format="html"><text>&lt;img src="@@PLUGINFILE@@/dot.gif"&gt; What is this?</text>
+            <file name="dot.gif" path="/" encoding="base64">R0lGODlhAQABAAAAACw=</file></questiontext></question></quiz>"""})
+        expect(page.locator("#summary")).to_contain_text("1 question")
+        for ext, there in ((".zip", True), (".gift", False)):
+            page.locator(f"input[value='{ext}']").check()
+            with page.expect_download() as download:
+                page.get_by_role("button", name="Download").click()
+            data = Path(download.value.path()).read_bytes()
+            assert (b"images/dot.gif" in data) == there, ext
+            expect(page.locator("#done .wrong")).to_have_count(0 if there else 1)
+        expect(page.locator("#done")).to_contain_text("1 question(s) with pictures or other files; .gift has no place for them")
+
         # pasted text, one broken question among good ones, and a mistake
         page.get_by_role("button", name="Paste text").click()
         page.locator("#text").fill("Is salt soluble? {T}\n\n::Two keys:: Which? {=a =b ~c}")

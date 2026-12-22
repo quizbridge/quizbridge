@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Added: pictures and other files inside Moodle XML questions are carried over to Moodle XML, Canvas packages (`.zip`) and JSON (`files` in a question: name and base64 data). `convert` says when a format has no place for them, and when a text shows a file that the source does not contain, or a picture on the author's own disk.
+- Fixed: the same bank now gives the same Canvas package, byte for byte, whatever the time of day.
+
 ## 0.2.1
 
 Found by trying [292 real files](docs/real-files.md) and by importing into a real Moodle.
