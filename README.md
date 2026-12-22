@@ -10,7 +10,7 @@ Three ways to use it:
 - **On the command line:** see below.
 - **From Python:** `from quizbridge import validate_bank, review_bank`.
 
-> Status: early development (0.2). What we write is imported into a real Moodle for every change, and what Canvas's own exporter code writes is read by us, with random questions each. Of 26,932 questions in 292 real files from public repositories, 74.5% come through intact; [what stops the others](https://github.com/tarisoy/quizbridge/blob/main/docs/real-files.md) is mostly pictures and cloze questions. Not tried on a live Canvas yet; see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
+> Status: early development (0.2). What we write is imported into a real Moodle for every change, and what Canvas's own exporter code writes is read by us, with random questions each. Of 26,932 questions in 292 real files from public repositories, 74.7% come through intact; [what stops the others](https://github.com/tarisoy/quizbridge/blob/main/docs/real-files.md) is mostly pictures and cloze questions. Not tried on a live Canvas yet; see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
 
 ## Quick start
 
@@ -156,7 +156,7 @@ The report may be in any language (columns are recognised by their order, true/f
 ## Known limits
 
 - Nothing has been tried on a live Canvas site, or on real result exports of Canvas or Moodle.
-- Feedback that belongs to one answer of a short-answer or numerical question is dropped.
+- Feedback that belongs to one answer of a short-answer or numerical question has no place in Canvas and Markdown files; `convert` says so.
 - `*` stands for any text in a Moodle short answer, but not in Canvas; it is copied as it is.
 - Images and other files stored in Moodle or Canvas are not carried over; `convert` says how many questions use them.
 - Numerical questions with several accepted answers, cloze, calculated and drag-and-drop questions are not supported. `--skip-unsupported` leaves them out, and broken questions too, names each one, and converts the rest.

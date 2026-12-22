@@ -8,16 +8,16 @@ text, answers, weights, feedback, pairs (white space aside). Files from Canvas a
 they are the same after being written as a Canvas package and read again. 163 GIFT questions are counted as intact although Moodle
 shows them without a text: their authors put the whole question between the `::` marks, and we use that as the text.
 
-| Format | Files | Questions | Intact with 0.2.0 | Intact now |
+| Format | Files | Questions | Intact with 0.2.0 | Intact with 0.2.1 |
 |---|---:|---:|---:|---:|
-| Moodle XML | 137 | 17,481 | 8,459 (48%) | 10,784 (62%) |
-| GIFT | 119 | 8,535 | 7,503 (88%) | 8,447 (99%) |
+| Moodle XML | 137 | 17,481 | 8,459 (48%) | 10,812 (62%) |
+| GIFT | 119 | 8,535 | 7,503 (88%) | 8,463 (99%) |
 | Canvas QTI 1.2 | 23 | 776 | 706 (91%) | 706 (91%) |
 | text2qti Markdown | 13 | 140 | 140 (100%) | 140 (100%) |
-| **All** | **292** | **26,932** | **16,808 (62.4%)** | **20,077 (74.5%)** |
+| **All** | **292** | **26,932** | **16,808 (62.4%)** | **20,121 (74.7%)** |
 
 One repository holds 13,000 of the questions (100 variants of each) and another 6,205. The average of the 44 repositories, each
-counted once, went from 69.6% to 82.6%.
+counted once, went from 69.6% to 83.8%.
 
 ## What was in the way
 
@@ -29,7 +29,7 @@ counted once, went from 69.6% to 82.6%.
 | 462 | 8 | 3 | minus points for a wrong single choice became 0, without a word | fixed |
 | 124 | 37 | 14 | broken in the file (no right answer, an empty choice, ...) or scored in a way we do not read | listed, left out |
 | 87 | 8 | 4 | the XML is damaged; Moodle cannot read it either | reported |
-| 43 | 27 | 9 | feedback of short and numerical answers is dropped, **without a word** | open |
+| 43 | 27 | 9 | feedback of single short and numerical answers was dropped, without a word | fixed; Canvas and Markdown have no place for it, and `convert` says so |
 
 (Rows 2 and 3 grew a little when whole files stopped failing; the numbers are the ones after the fix.)
 
