@@ -2,6 +2,17 @@
 
 Working notes so any session can pick up where the last one stopped. Newest first.
 
+## 2026-12-22 — whole program tried again (branch `audit-0.3.1`)
+
+Done:
+- Every command of the README and the guide run; all 278 real files read, reviewed, written to the six formats and read again; 1,112 randomly damaged copies: no crash.
+- Seven faults found with files as people save them (Excel tables, other encodings, control characters, Windows output), each with a test in `tests/test_other_files.py`.
+- CI runs the tests on Windows too.
+
+Known gaps:
+- 4,000 questions take about 10 seconds; most of it is the check against the schema.
+- Reports of Canvas and Moodle that Excel saved again were tried with our own fixtures only.
+
 ## Working agreement
 
 - The repository owner directs the project and approves; an AI coding agent (Claude) does the implementation.

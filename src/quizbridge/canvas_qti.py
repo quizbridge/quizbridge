@@ -23,6 +23,7 @@ import markdown as md
 
 from quizbridge.attachments import free_name, map_texts, rename, with_safe_names
 from quizbridge.review import plain
+from quizbridge.text import xml_safe
 
 NS = "http://www.imsglobal.org/xsd/ims_qtiasiv1p2"
 XSI = "http://www.w3.org/2001/XMLSchema-instance"
@@ -83,7 +84,7 @@ def write_canvas_qti(bank, ident="quizbridge_assessment"):
     for q in bank["questions"]:
         _item(section, q)
     ET.indent(root)
-    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + xml_safe(ET.tostring(root, encoding="unicode")) + "\n"
 
 
 def _item(section, q):
@@ -213,7 +214,7 @@ IMSMD = "http://www.imsglobal.org/xsd/imsmd_v1p2"
 
 def _xml(root):
     ET.indent(root)
-    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + xml_safe(ET.tostring(root, encoding="unicode")) + "\n"
 
 
 def _manifest(ids, date, pictures):
