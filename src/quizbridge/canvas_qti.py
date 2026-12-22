@@ -315,10 +315,9 @@ def write_canvas_package(bank, date=None):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr(zipfile.ZipInfo("non_cc_assessments/"), b"")
-        for name, text in files.items():
-            zf.writestr(name, text)
-        for name, data in pictures.items():
-            zf.writestr(f"images/{name}", base64.b64decode(data))
+        files.update((f"images/{name}", base64.b64decode(data)) for name, data in pictures.items())
+        for name, data in files.items():  # ZipInfo: the same bank gives the same bytes at any time of day
+            zf.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED)
     return buf.getvalue()
 
 
