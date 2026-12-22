@@ -89,3 +89,41 @@ def test_a_numerical_answer_that_is_no_number_is_set_aside():
     skipped = []
     assert [q["id"] for q in read_moodle_xml(xml, skipped=skipped)["questions"]] == ["Fine"]
     assert skipped == ["question 1: the numerical answer 'Inf' is not a number"]
+
+
+# Feedback that belongs to one answer was dropped without a word (43 questions, 9 repositories).
+
+XML_ANSWERS = """<quiz><question type="shortanswer"><name><text>Unit</text></name><questiontext><text>Unit of power?</text></questiontext>
+<answer fraction="100"><text>watt</text><feedback><text>Named after James Watt.</text></feedback></answer>
+<answer fraction="100"><text>W</text><feedback><text></text></feedback></answer>
+<answer fraction="50"><text>J/s</text><feedback><text>Right, but it has a name.</text></feedback></answer>
+<answer fraction="0"><text>joule</text><feedback><text>That is energy.</text></feedback></answer></question>
+<question type="numerical"><name><text>Port</text></name><questiontext><text>Port of HTTPS?</text></questiontext>
+<answer fraction="100"><text>443</text><tolerance>0</tolerance><feedback><text>Yes.</text></feedback></answer>
+<answer fraction="0"><text>80</text><tolerance>0</tolerance><feedback><text>That is HTTP.</text></feedback></answer>
+<answer fraction="0"><text>*</text><tolerance>0</tolerance><feedback><text>Look it up.</text></feedback></answer></question></quiz>"""
+
+
+def test_feedback_of_single_answers_is_kept():
+    unit, port = read_moodle_xml(XML_ANSWERS)["questions"]
+    assert unit["metadata"]["answer_feedback"] == {"watt": "Named after James Watt.", "J/s": "Right, but it has a name."}
+    assert unit["metadata"]["wrong_answers"] == [{"answer": "joule", "feedback": "That is energy."}]
+    assert port["metadata"] == {"answer_feedback": {"443": "Yes."}, "wrong_answers": [
+        {"answer": "80", "feedback": "That is HTTP."}, {"answer": "*", "feedback": "Look it up."}]}
+
+
+def test_feedback_of_single_answers_is_written_where_moodle_reads_it():
+    bank = read_moodle_xml(XML_ANSWERS)
+    # without our comments, so that only what Moodle sees counts
+    gift = "\n".join(line for line in write_gift(bank).splitlines() if not line.startswith("// @quizbridge {"))
+    xml = "\n".join(line for line in write_moodle_xml(bank).splitlines() if "<!-- quizbridge" not in line)
+    for copy in (read_gift(gift), read_moodle_xml(xml)):
+        assert [q["metadata"] for q in copy["questions"]] == [q["metadata"] for q in bank["questions"]]
+
+
+def test_convert_says_when_feedback_of_single_answers_has_no_place(tmp_path, capsys):
+    src = tmp_path / "x.xml"
+    src.write_text(XML_ANSWERS, encoding="utf-8")
+    for name, lost in (("x.zip", True), ("x.md", True), ("x.gift", False), ("y.xml", False), ("x.json", False)):
+        assert main(["convert", str(src), str(tmp_path / name)]) == 0
+        assert ("2 question(s) with feedback for single answers" in capsys.readouterr().err) == lost, name

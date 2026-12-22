@@ -9,12 +9,17 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-22 — 0.2.1 (branch `answer-feedback`)
+
+- Feedback for single answers of short-answer and numerical questions is kept: `answer_notes()` / `keep_notes()` in `gift.py`, in the metadata as `answer_feedback` and `wrong_answers`. Checked in a real Moodle with 500 random questions. All 43 questions of the real files that lost it are intact.
+- The web page says how the 292 files went.
+
 ## 2026-12-22 — Real files and a real Moodle (branch `real-files`)
 
 - 292 files from 44 public repositories: [real-files.md](real-files.md). The most frequent fault (37 files) was one broken question failing the file: `_set_aside()` in `files.py`, wording in `PROBLEMS` in `validate.py`.
 - CI job `moodle-live` installs Moodle 5.1 with PostgreSQL; `tools/moodle_live.php` imports files with `importprocess()` and answers every question in the question engine.
 - `release.yml` starts `pages.yml` on `main`: the `github-pages` environment refuses tags. Tried from a branch: the page was deployed. The first real use is the next release.
-- Known gaps: feedback of short and numerical answers is dropped silently (43 questions, 9 repositories); pictures; cloze; weights such as 33% that Moodle does not know; Canvas files with scores other than 100 (one author).
+- Known gaps: pictures; cloze; weights such as 33% that Moodle does not know; Canvas files with scores other than 100 (one author).
 
 ## 2026-12-22 — 0.2.0 (branch `release-0.2.0`)
 

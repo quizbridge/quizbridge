@@ -4,7 +4,7 @@ import re
 
 from quizbridge.canvas_qti import write_canvas_package, write_canvas_qti
 from quizbridge.canvas_read import read_canvas_qti
-from quizbridge.gift import partial_credit, read_gift, write_gift
+from quizbridge.gift import answer_notes, partial_credit, read_gift, write_gift
 from quizbridge.markdown import read_markdown, write_markdown
 from quizbridge.moodle_xml import read_moodle_xml, write_moodle_xml
 from quizbridge.validate import question_problem, validate_bank
@@ -84,4 +84,7 @@ def losses(bank, ext):
     if weighted and ext not in (".json", ".gift", ".xml"):
         out.append(f"{weighted} question(s) with partial credit or their own weights; {ext} has no place for them, "
                    "so the default scoring applies")
+    noted = sum(any(answer_notes(q)) for q in bank["questions"])
+    if noted and ext not in (".json", ".gift", ".xml"):
+        out.append(f"{noted} question(s) with feedback for single answers; {ext} has no place for it")
     return out

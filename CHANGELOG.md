@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.1
 
 Found by trying [292 real files](docs/real-files.md) and by importing into a real Moodle.
 
@@ -10,6 +10,7 @@ Found by trying [292 real files](docs/real-files.md) and by importing into a rea
 - Fixed: minus points for a wrong choice in a single-choice question became 0 without a word.
 - Fixed: Moodle stopped the whole import when an id had more than 100 characters, when a GIFT question had the numerical answer 0, or when a numerical answer was not a number.
 - Fixed: a GIFT question that stands entirely between the `::` marks was read as having no text; a short answer listed twice made the file invalid.
+- Fixed: feedback for single answers of short-answer and numerical questions was dropped without a word. It is kept in Moodle XML and GIFT; for Canvas and Markdown, `convert` says that it has no place.
 - Changed: the web page shows the text of the choices and pairs, not only the letters.
 - Changed: a release now updates the web page by itself.
 

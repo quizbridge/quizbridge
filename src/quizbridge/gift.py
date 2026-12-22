@@ -108,6 +108,26 @@ def partial_credit(q):
     return q.get("metadata", {}).get("partial_credit", {})
 
 
+def answer_notes(q):
+    """Feedback for single answers of short-answer and numerical questions, which the readers keep in the metadata:
+    by the text of an accepted answer, and a list of wrong answers that have some ("*" is any other answer)."""
+    meta = q.get("metadata", {})
+    return meta.get("answer_feedback", {}), meta.get("wrong_answers", [])
+
+
+def keep_notes(q, answers):
+    """Metadata for (answer, weight in percent, tolerance, feedback) tuples, as answer_notes() returns it."""
+    right, wrong = {}, []
+    for text, weight, tolerance, feedback in answers:
+        if feedback and weight > 0:
+            right.setdefault(text, feedback)
+        elif feedback:
+            wrong.append({"answer": text, **({"tolerance": tolerance} if tolerance else {}), "feedback": feedback})
+    found = {**({"answer_feedback": right} if right else {}), **({"wrong_answers": wrong} if wrong else {})}
+    if found:
+        q["metadata"] = {**q.get("metadata", {}), **found}
+
+
 def even_weights(q):
     """Right choices share 100%, wrong ones share -100% (one answer only: 100 and 0)."""
     choices = q["choices"]
@@ -184,12 +204,25 @@ def _answers(q):
         partial = partial_credit(q)
         if any("->" in a for a in [*q["answers"], *partial]):
             raise GiftError(f"question {q['id']!r}: GIFT reads short answers containing '->' as matching pairs")
-        out = ["=" + ("%100%" if WEIGHT.match(a) else "") + _esc_formatted(a) for a in q["answers"]]
-        return " ".join(out + [f"=%{_weight(w)}%{_esc_formatted(a)}" for a, w in partial.items()])
+        notes, wrong = answer_notes(q)
+        rows = [("%100%" if WEIGHT.match(a) else "", a, notes.get(a)) for a in q["answers"]]
+        rows += [(f"%{_weight(w)}%", a, notes.get(a)) for a, w in partial.items()]
+        rows += [("%0%", w["answer"], w["feedback"]) for w in wrong]
+        return " ".join(f"={weight}{_esc_formatted(a)}" + (f"#{_esc_formatted(fb)}" if fb else "") for weight, a, fb in rows)
     if t == "numerical":
         tol = q.get("tolerance", 0)
         # Moodle takes a bare 0 for "no answer"
-        return "#" + _num(q["answer"]) + (f":{_num(tol)}" if tol or not q["answer"] else "")
+        right = _num(q["answer"]) + (f":{_num(tol)}" if tol or not q["answer"] else "")
+        notes, wrong = answer_notes(q)
+        if not notes and not wrong:
+            return "#" + right
+        note = notes.get(_num(q["answer"]))
+        out = "#=" + right + (f"#{_esc_formatted(note)}" if note else "")
+        for w in wrong:
+            if re.fullmatch(NUMBER, w["answer"]):  # Moodle refuses the file for anything else
+                out += f" =%0%{w['answer']}:{_num(w.get('tolerance', 0))}#{_esc_formatted(w['feedback'])}"
+        other = next((w["feedback"] for w in wrong if w["answer"] == "*"), None)
+        return out + (f" ~#{_esc_formatted(other)}" if other else "")
     if t == "matching":
         # the first "->" separates the two sides, so one inside a prompt is written as an HTML entity;
         # a pair without a prompt is Moodle's way to add an extra wrong answer
@@ -327,12 +360,14 @@ def _value(s):
 
 
 def _numerical(q, block, number):
-    accepted = []
+    block, *rest = _split(block, "~")
+    accepted, notes = [], []
     for _, text in _tokens(block):
         weight = WEIGHT.match(text)
         if weight:
             text = text[weight.end():]
-        spec = _split(text, "#")[0].strip()
+        spec, *note = _split(text, "#")
+        spec = spec.strip()
         rng = re.fullmatch(rf"({NUMBER}?)\s*\.\.\s*({NUMBER})", spec)
         one = re.fullmatch(rf"({NUMBER})\s*(?::\s*({NUMBER}))?", spec)
         if rng:
@@ -342,13 +377,19 @@ def _numerical(q, block, number):
             answer, tol = _value(one.group(1)), _value(one.group(2) or "0")
         else:
             raise GiftError(f"question {number}: unsupported numerical answer {spec!r}")
-        accepted.append((answer, tol, float(weight.group(1)) if weight else 100.0))
+        worth = float(weight.group(1)) if weight else 100.0
+        notes.append((_num(answer), worth, tol, _text("#".join(note))))
+        if worth > 0:
+            accepted.append((answer, tol, worth))
     if len(accepted) != 1 or accepted[0][2] != 100:
         raise GiftError(f"question {number}: numerical questions with several or partly correct answers are not supported")
     q["type"] = "numerical"
     q["answer"], tol, _ = accepted[0]
     if tol:
         q["tolerance"] = tol
+    if rest:  # after "~": feedback for any other answer
+        notes.append(("*", 0, 0, _text("#".join(_split("~".join(rest), "#")[1:]))))
+    keep_notes(q, notes)
 
 
 def _parse_answers(q, block, feedback, number):
@@ -368,7 +409,7 @@ def _parse_answers(q, block, feedback, number):
         return
 
     if block.startswith("#"):
-        _numerical(q, _split(block[1:], "~")[0], number)
+        _numerical(q, block[1:], number)
         return
 
     tokens = _tokens(block)
@@ -411,3 +452,5 @@ def _parse_answers(q, block, feedback, number):
         partial = {c["text"]: w for c, w in zip(choices, weights) if 0 < w < 100}
     if partial:  # half-right answers are not right answers; keep their weight
         q["metadata"] = {"partial_credit": partial}
+    if not is_choice:
+        keep_notes(q, [(c["text"], w, 0, c.get("feedback")) for c, w in zip(choices, weights)])

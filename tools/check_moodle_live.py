@@ -18,7 +18,7 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
 from quizbridge.files import READS, dump, load  # noqa: E402
-from quizbridge.gift import choice_weights, partial_credit  # noqa: E402
+from quizbridge.gift import _num, answer_notes, choice_weights, partial_credit  # noqa: E402
 from quizbridge.validate import validate_bank  # noqa: E402
 
 QTYPES = {"single_choice": "multichoice", "multiple_choice": "multichoice", "true_false": "truefalse",
@@ -28,7 +28,13 @@ QTYPES = {"single_choice": "multichoice", "multiple_choice": "multichoice", "tru
 def random_bank():
     from test_round_trip_random import question
     rnd = random.Random(11)
-    return {"schema_version": "0.1", "title": "random", "questions": [question(rnd, i) for i in range(500)]}
+    questions = [question(rnd, i) for i in range(500)]
+    for q in questions:  # feedback for single answers
+        if q["type"] in ("short_answer", "numerical") and rnd.random() < 0.5:
+            right = q["answers"][0] if "answers" in q else _num(q["answer"])
+            q["metadata"] = {**q.get("metadata", {}), "answer_feedback": {right: "Yes: 2 = 2"}, "wrong_answers": [
+                {"answer": "12345", "feedback": "No ~ #1"}, {"answer": "*", "feedback": "Look it up."}]}
+    return {"schema_version": "0.1", "title": "random", "questions": questions}
 
 
 def banks(names):
@@ -69,7 +75,11 @@ def problems(q, m, kind):
         same("one answer only", q["type"] == "single_choice", m["single"])
     if q["type"] == "short_answer":
         wanted = [(clean(a), 1) for a in q["answers"]] + [(clean(a), round(w / 100, 4)) for a, w in partial_credit(q).items()]
-        same("answers", wanted, [(clean(a), f) for a, f, _ in m["answers"]])
+        same("answers", wanted, [(clean(a), f) for a, f, _ in m["answers"] if f > 0])
+    if q["type"] in ("short_answer", "numerical"):
+        notes, wrong = answer_notes(q)
+        same("feedback of answers", sorted(map(clean, [*notes.values(), *(w["feedback"] for w in wrong)])),
+             sorted(clean(fb) for _, _, fb in m["answers"] if clean(fb)))
     wild = any("*" in a for a in q.get("answers", []))  # "*" stands for any text there, so there is no one right answer
     if q["type"] != "essay" and not wild and (m["mark"] is None or abs(m["mark"] - 1) > 0.001):
         out.append(f"the right answer gets {m['mark']} of 1")

@@ -10,7 +10,7 @@ import math
 import re
 import xml.etree.ElementTree as ET
 
-from quizbridge.gift import ID_LIMIT, choice_id, choice_weights, partial_credit, slug, uneven_weights
+from quizbridge.gift import ID_LIMIT, answer_notes, choice_id, choice_weights, keep_notes, partial_credit, slug, uneven_weights
 
 META = "quizbridge "
 TYPES = {
@@ -108,15 +108,26 @@ def _write_question(q):
     elif t == "short_answer":
         if "case_sensitive" in q:
             ET.SubElement(el, "usecase").text = "1" if q["case_sensitive"] else "0"
-        for ans in q["answers"]:
-            _text(el, "answer", ans).set("fraction", "100")
-        for ans, weight in partial_credit(q).items():
-            _text(el, "answer", ans).set("fraction", f"{round(weight, 5):.8g}")
+        notes, wrong = answer_notes(q)
+        rows = [(ans, 100, notes.get(ans)) for ans in q["answers"]]
+        rows += [(ans, weight, notes.get(ans)) for ans, weight in partial_credit(q).items()]
+        rows += [(w["answer"], 0, w["feedback"]) for w in wrong]
+        for ans, weight, note in rows:
+            a = _text(el, "answer", ans)
+            a.set("fraction", f"{round(weight, 5):.8g}")
+            if note:
+                _text(a, "feedback", note)
     elif t == "numerical":
-        a = ET.SubElement(el, "answer", {"fraction": "100"})
-        ET.SubElement(a, "text").text = _num(q["answer"])
-        if "tolerance" in q:
-            ET.SubElement(a, "tolerance").text = _num(q["tolerance"])
+        notes, wrong = answer_notes(q)
+        rows = [(_num(q["answer"]), 100, q.get("tolerance"), notes.get(_num(q["answer"])))]
+        rows += [(w["answer"], 0, w.get("tolerance"), w["feedback"]) for w in wrong]
+        for ans, weight, tolerance, note in rows:
+            a = ET.SubElement(el, "answer", {"fraction": str(weight)})
+            ET.SubElement(a, "text").text = ans
+            if tolerance is not None:
+                ET.SubElement(a, "tolerance").text = _num(tolerance)
+            if note:
+                _text(a, "feedback", note)
     elif t == "matching":
         for p in q["pairs"]:
             s = _text(el, "subquestion", p["prompt"])
@@ -296,6 +307,18 @@ def _read_question(el, n):
     tags = [t.text.strip() for t in el.findall("tags/tag/text") if t.text and t.text.strip()]
     if tags:
         q["tags"] = tags
+    if mtype in ("shortanswer", "numerical"):
+        keep_notes(q, [_note(a, mtype) for a in answers])
     if partial or "metadata" in meta:
-        q["metadata"] = {**meta.get("metadata", {}), **({"partial_credit": partial} if partial else {})}
+        q["metadata"] = {**meta.get("metadata", {}), **q.get("metadata", {}), **({"partial_credit": partial} if partial else {})}
     return q
+
+
+def _note(a, mtype):
+    text, tolerance = (_get(a, "text") or "").strip(), 0
+    if mtype == "numerical" and text != "*":
+        try:
+            text, tolerance = _num(float(text)), _parse_num(_get(a, "tolerance") or 0)
+        except (ValueError, OverflowError):
+            pass  # a wrong answer that is no number stays as it is
+    return text, float(a.get("fraction", "0")), tolerance, (_get(a, "feedback/text") or "").strip()
