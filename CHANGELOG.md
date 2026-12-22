@@ -9,6 +9,7 @@ Found by going through the whole program again with files as people really save 
 - Fixed: `analyze` stopped with a traceback on response tables that Excel separates with `;` (its default in Turkey, Germany, France and most countries with a decimal comma) or with tabs. Scores such as `0,85` are read.
 - Fixed: on Windows, `quizbridge analyze ... > report.md` stopped with a traceback. Redirected output is UTF-8 now.
 - Fixed: one control character in a question, such as the line break that PowerPoint puts into copied text, made the written Moodle XML or Canvas file unreadable as a whole.
+- Fixed: a text with a line break from Word or PowerPoint, or a title over two lines, was written to text2qti Markdown or GIFT in a way that could not be read back.
 - Fixed: XML files in another encoding that they name themselves, and UTF-16 files, can be read. For other files that are not UTF-8, the message says what to do.
 - Fixed: `validate` accepts every format that `convert` reads, and a pasted ``` fence.
 - Fixed: a target that cannot be written, and a table without question columns, give a message instead of a traceback. `--skip-unsupported` is suggested only when it helps.

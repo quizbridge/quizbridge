@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from quizbridge.cli import main
-from quizbridge.files import dump, load
+from quizbridge.files import WRITERS, dump, load
 
 ROOT = Path(__file__).parent.parent
 BANK = ROOT / "examples" / "sample-bank.json"
@@ -132,3 +132,14 @@ def test_validate_reads_what_convert_reads(tmp_path, capsys):
     (tmp_path / "quiz.gift").write_text(GIFT, "utf-8")
     assert main(["validate", str(tmp_path / "chat.json"), str(tmp_path / "quiz.gift")]) == 0
     assert capsys.readouterr().out.count(": ok") == 2
+
+
+# Word and PowerPoint have line breaks of their own; copied text brings them along
+@pytest.mark.parametrize("ext", sorted(WRITERS))
+@pytest.mark.parametrize("br", ["\n", "\u2028", "\x0b", "\x85", "\r"])
+def test_line_breaks_of_other_programs(ext, br):
+    bank = json.loads(BANK.read_text("utf-8"))
+    q = {"id": "q1", "type": "single_choice", "title": f"One{br}two", "stem": f"Which{br}~one?",
+         "choices": [{"id": "a", "text": f"yes{br}b) maybe", "correct": True}, {"id": "b", "text": "no", "correct": False}]}
+    again = load("x" + ext, dump({**bank, "title": f"My{br}quiz", "questions": [q]}, ext))
+    assert len(again["questions"]) == 1 and len(again["questions"][0]["choices"]) == 2

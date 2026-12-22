@@ -255,7 +255,7 @@ def read_gift(text, title="Imported from GIFT", skipped=None):
                 skipped.append(str(e))
         meta, chunk, comments = None, [], []
 
-    for line in text.splitlines():
+    for line in text.split("\n"):
         s = line.strip()
         if s.startswith(BANK_META):
             bank.update(json.loads(s[len(BANK_META):]))

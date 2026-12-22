@@ -19,8 +19,15 @@ HEADER_KEYS = re.compile(r"^(quiz description|shuffle answers|show correct answe
                          r"text title|text)\s*:", re.I)
 
 
+LINE_BREAK = re.compile("\r\n|[\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]")  # what other programs also take for the end of a line
+
+
 class MarkdownError(ValueError):
     pass
+
+
+def _one_line(text):
+    return " ".join(text.split())
 
 
 def _num(x):
@@ -30,14 +37,14 @@ def _num(x):
 def _lines(prefix, text):
     """First line after the marker, continuation lines indented to line up."""
     pad = " " * len(prefix)
-    first, *rest = text.split("\n")
+    first, *rest = LINE_BREAK.split(text)
     return [prefix + first] + [pad + r if r else "" for r in rest]
 
 
 # ---------------------------------------------------------------- writer
 
 def write_markdown(bank):
-    out = [f"Quiz title: {bank['title']}"]
+    out = [f"Quiz title: {_one_line(bank['title'])}"]
     if "language" in bank:
         out.append(BANK_META + json.dumps({"language": bank["language"]}, ensure_ascii=False))
     out.append("")
@@ -64,7 +71,7 @@ def _write_question(q, n):
     if t == "single_choice" and len(ids) > 26:
         raise MarkdownError(f"question {q['id']!r}: text2qti letters choices a) to z), so at most 26")
 
-    out = [META + json.dumps(meta, ensure_ascii=False), f"Title: {q.get('title', q['id'])}"]
+    out = [META + json.dumps(meta, ensure_ascii=False), f"Title: {_one_line(q.get('title', q['id']))}"]
     if "points" in q:
         if (q["points"] * 2) % 1:
             raise MarkdownError(f"question {q['id']!r}: text2qti points must be whole or half numbers")
@@ -122,7 +129,7 @@ def read_markdown(text, title="Imported from Markdown"):
             questions.append(_finish(q, len(questions) + 1))
         q = None
 
-    for lineno, line in enumerate(text.splitlines(), 1):
+    for lineno, line in enumerate(text.split("\n"), 1):
         s = line.strip()
         if in_comment:
             in_comment = s != "END_COMMENT"
