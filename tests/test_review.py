@@ -110,6 +110,18 @@ def test_random_banks_rarely_show_a_pattern():
     assert found / 300 < 0.04
 
 
+@pytest.mark.parametrize("stem, answer, other", [  # no spaces between words, or endings joined to them
+    ("在水循环中，水在海洋和陆地之间移动。这个过程叫什么？", "水循环", "降雨"),
+    ("水循環では、水が海と陸の間を移動します。この現象を何といいますか。", "水循環", "降雨現象"),
+    ("ในวัฏจักรของน้ำน้ำเคลื่อนที่ไปมา กระบวนการนี้เรียกว่าอะไร", "วัฏจักรของน้ำ", "ฝนตกหนัก"),
+    ("물의 순환에서는 물이 이동합니다. 이 현상을 무엇이라고 합니까?", "물의 순환", "강한 비바람"),
+])
+def test_an_answer_in_the_question_is_found_in_writing_without_spaces(stem, answer, other):
+    assert rules({"id": "q", "type": "short_answer", "stem": stem, "answers": [answer]}) == ["answer-in-stem"]
+    assert rules(single(answer, other, stem=stem)) == ["answer-in-stem"]
+    assert rules(single(other, answer, stem=stem)) == []
+
+
 def test_command(capsys, tmp_path):
     assert main(["review", str(SAMPLE)]) == 0
     assert "nothing found in 20 questions" in capsys.readouterr().out
@@ -117,7 +129,7 @@ def test_command(capsys, tmp_path):
     out = capsys.readouterr().out
     assert "half: choices b and c say the same" in out and "11 thing(s) to look at in 10 questions" in out
     assert main(["review", str(DRAFT), "--format", "json"]) == 0
-    assert {"rule": "longest-is-correct", "questions": ["churn"]}.items() <= json.loads(capsys.readouterr().out)[1].items()
+    assert {"rule": "longest-is-correct", "questions": ["erosion"]}.items() <= json.loads(capsys.readouterr().out)[1].items()
     gift = tmp_path / "q.gift"
     gift.write_text("Which is not a prime? {=4 ~5 ~5}")
     assert main(["review", str(gift)]) == 0

@@ -143,7 +143,8 @@ def _canvas_cell(q, answer, earned, possible, sid):
 # "Response N", "Right answer N" (if shown), always in this order; no response is "-"; several
 # chosen choices are joined with "; "; matching answers are "stem -> choice" joined with "; ".
 
-NUMBERED_COLUMN = re.compile(r"^(\D.*?) (\d+)$")
+# Translations: "Yanıt 1", "回答1", "1 erantzuna", "1. galdera". The column "Grade/10.00" is none of these.
+NUMBERED_COLUMN = re.compile(r"^([^\d/]+?)\s*(\d+)$|^(\d+)([^\d/]+)$")
 STUDENT_ID_COLUMNS = ["Email address", "ID number", "Username"]
 
 
@@ -153,7 +154,7 @@ def _moodle_slots(header, body, stems):
     for i, h in enumerate(header):
         m = NUMBERED_COLUMN.match(h.strip())
         if m:
-            by_name.setdefault(m.group(1), {})[int(m.group(2))] = i
+            by_name.setdefault(m[1] or m[4], {})[int(m[2] or m[3])] = i
     names = list(by_name)
     english = {"Question": "question", "Response": "response", "Right answer": "right"}
     if names and all(n in english for n in names):
@@ -171,6 +172,11 @@ def _moodle_slots(header, body, stems):
     for name, role in zip(names, roles):
         for slot, i in by_name[name].items():
             slots.setdefault(slot, {})[role] = i
+    if "right" not in roles:  # in Italian this column has no number; it always follows the response
+        numbered = {i for columns in by_name.values() for i in columns.values()}
+        for cols in slots.values():
+            if "response" in cols and cols["response"] + 1 not in numbered | {len(header)}:
+                cols["right"] = cols["response"] + 1
     return {n: cols for n, cols in sorted(slots.items()) if "response" in cols}
 
 
@@ -182,6 +188,7 @@ def read_moodle_responses(path, bank):
     Essay responses cannot be scored from this report and are left out (see notes).
     """
     header, body = _read_rows(path)
+    body = [[re.sub(r"^'(?=\s*[=+@-])", "", cell) for cell in row] for row in body]  # Moodle's guard against formulas
     stems = _Stems(bank)
     slots = _moodle_slots(header, body, stems)
     by_position = bank["questions"]

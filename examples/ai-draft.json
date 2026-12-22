@@ -1,12 +1,12 @@
 {
   "schema_version": "0.1",
-  "title": "Telecom basics (a draft with typical flaws)",
+  "title": "General knowledge (a draft with typical flaws)",
   "language": "en",
   "questions": [
     {
       "id": "price-elastic",
       "type": "single_choice",
-      "stem": "A mobile plan's price rises by 10% and the number of subscribers falls by 20%. What is the price elasticity of demand?",
+      "stem": "The price of a cinema ticket rises by 10% and the number of visitors falls by 20%. What is the price elasticity of demand?",
       "choices": [
         {
           "id": "a",
@@ -58,158 +58,158 @@
       ]
     },
     {
-      "id": "churn",
+      "id": "erosion",
       "type": "single_choice",
-      "stem": "What does churn measure in a subscription business?",
+      "stem": "What is erosion?",
       "choices": [
         {
           "id": "a",
-          "text": "New sign-ups",
+          "text": "A volcano",
           "correct": false
         },
         {
           "id": "b",
-          "text": "The share of customers who cancel their subscription within a given period, usually a month",
+          "text": "The wearing away of rock and soil by water, wind or ice, which carry the pieces elsewhere",
           "correct": true
         },
         {
           "id": "c",
-          "text": "Average price",
+          "text": "A warm wind",
           "correct": false
         },
         {
           "id": "d",
-          "text": "Network speed",
+          "text": "A deep lake",
           "correct": false
         }
       ]
     },
     {
-      "id": "roaming",
+      "id": "compost",
       "type": "single_choice",
-      "stem": "What is a roaming charge for?",
+      "stem": "What do gardeners use compost for?",
       "choices": [
         {
           "id": "a",
-          "text": "Buying a phone",
+          "text": "Painting walls",
           "correct": false
         },
         {
           "id": "b",
-          "text": "Using a roaming network abroad through a partner operator",
+          "text": "Feeding the soil with decayed plants and kitchen waste",
           "correct": true
         },
         {
           "id": "c",
-          "text": "A late bill",
+          "text": "Cooling a room",
           "correct": false
         },
         {
           "id": "d",
-          "text": "Paper invoices",
+          "text": "Washing fruit",
           "correct": false
         }
       ]
     },
     {
-      "id": "tcp",
+      "id": "moon",
       "type": "single_choice",
-      "stem": "Which statement about TCP is not correct?",
+      "stem": "Which statement about the Moon is not correct?",
       "choices": [
         {
           "id": "a",
-          "text": "It numbers the bytes it sends",
+          "text": "It goes around the Earth",
           "correct": false
         },
         {
           "id": "b",
-          "text": "It guarantees a fixed delivery time",
+          "text": "It makes all of its light by itself",
           "correct": true
         },
         {
           "id": "c",
-          "text": "It resends lost data",
+          "text": "It has craters",
           "correct": false
         },
         {
           "id": "d",
-          "text": "It sets up a connection first",
+          "text": "It causes the tides",
           "correct": false
         }
       ]
     },
     {
-      "id": "bandwidth",
+      "id": "photosynthesis",
       "type": "single_choice",
-      "stem": "What does bandwidth describe?",
+      "stem": "What happens in photosynthesis?",
       "choices": [
         {
           "id": "a",
-          "text": "Signal colour",
+          "text": "Rocks crack",
           "correct": false
         },
         {
           "id": "b",
-          "text": "How much data a link can carry per second at most",
+          "text": "Plants turn light, water and carbon dioxide into sugar and oxygen",
           "correct": true
         },
         {
           "id": "c",
-          "text": "Cable weight",
+          "text": "The sea cools",
           "correct": false
         },
         {
           "id": "d",
-          "text": "Router age",
+          "text": "The wind turns",
           "correct": false
         }
       ]
     },
     {
-      "id": "latency",
+      "id": "evaporation",
       "type": "single_choice",
-      "stem": "What does latency describe?",
+      "stem": "What does evaporation describe?",
       "choices": [
         {
           "id": "a",
-          "text": "File size",
+          "text": "Falling snow",
           "correct": false
         },
         {
           "id": "b",
-          "text": "The time a packet needs to travel from sender to receiver",
+          "text": "A liquid turning into a gas below its boiling point",
           "correct": true
         },
         {
           "id": "c",
-          "text": "Screen size",
+          "text": "Melting ice",
           "correct": false
         },
         {
           "id": "d",
-          "text": "Battery life",
+          "text": "Thick fog",
           "correct": false
         }
       ]
     },
     {
-      "id": "bundle",
+      "id": "street-trees",
       "type": "single_choice",
-      "stem": "Why do operators sell phone, internet and TV as a bundle?",
+      "stem": "Why do cities plant trees along streets?",
       "choices": [
         {
           "id": "a",
-          "text": "To lower churn",
+          "text": "To give shade",
           "correct": false
         },
         {
           "id": "b",
-          "text": "To raise revenue per customer",
+          "text": "To clean the air",
           "correct": false
         },
         {
           "id": "c",
-          "text": "To save billing costs",
+          "text": "To slow down rainwater",
           "correct": false
         },
         {
@@ -220,38 +220,38 @@
       ]
     },
     {
-      "id": "arpu",
+      "id": "unesco",
       "type": "single_choice",
-      "stem": "What does the abbreviation ARPU stand for?",
+      "stem": "What does the abbreviation UNESCO stand for?",
       "choices": [
         {
           "id": "a",
-          "text": "Annual rate per unit",
+          "text": "Union of European States",
           "correct": false
         },
         {
           "id": "b",
-          "text": "Average revenue per user, the income divided by the number of customers",
+          "text": "United Nations Educational, Scientific and Cultural Organization",
           "correct": true
         },
         {
           "id": "c",
-          "text": "Active router port use",
+          "text": "United Nations Economic Council",
           "correct": false
         },
         {
           "id": "d",
-          "text": "Added revenue percentage",
+          "text": "Universal Education Society",
           "correct": false
         }
       ]
     },
     {
-      "id": "packet-switching",
+      "id": "water-cycle",
       "type": "short_answer",
-      "stem": "In packet switching, data is cut into pieces. What is this method called?",
+      "stem": "In the water cycle, water moves between sea, air and land. What is this process called?",
       "answers": [
-        "packet switching"
+        "water cycle"
       ]
     }
   ]

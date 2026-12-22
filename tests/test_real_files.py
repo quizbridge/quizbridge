@@ -7,9 +7,9 @@ from quizbridge.validate import validate_bank
 
 ONE_BAD = """::Tides:: What causes the tides? {=The Moon ~The wind}
 
-::Two keys:: Which one is a tariff? {=Flat rate =Pay as you go ~A handset}
+::Two keys:: Which one is a fruit? {=Apple =Pear ~Carrot}
 
-::Empty choice:: Which unit measures data speed? {=Mbit/s ~ ~Volt}
+::Empty choice:: Which unit measures length? {=Metre ~ ~Volt}
 
 ::Salt:: Is sea water salty? {T}
 """
@@ -62,14 +62,14 @@ def test_a_short_answer_listed_twice_counts_once():
 
 
 def test_a_question_written_between_the_title_marks_is_read():
-    q, = read_gift("::Which layer routes packets?::\n{=Network ~Transport}")["questions"]
-    assert q["stem"] == "Which layer routes packets?"
+    q, = read_gift("::Which planet has bright rings?::\n{=Saturn ~Venus}")["questions"]
+    assert q["stem"] == "Which planet has bright rings?"
 
 
 # The next three stopped the import of a whole file into a real Moodle 5.1.
 
 def test_ids_longer_than_moodles_100_characters_stay_out_of_the_id_number():
-    bank = read_gift("::" + "Which of these is a unit of data " * 4 + ":: Pick one. {=Byte ~Volt}")
+    bank = read_gift("::" + "Which of these is a unit of length " * 4 + ":: Pick one. {=Metre ~Volt}")
     qid = bank["questions"][0]["id"]
     assert len(qid) > 100
     xml, gift = write_moodle_xml(bank), write_gift(bank)
