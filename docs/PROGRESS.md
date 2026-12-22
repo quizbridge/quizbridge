@@ -8,13 +8,14 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Feature work happens on branches. Merging to `main`, tagging releases, publishing to PyPI and replying to issues each need the owner's explicit yes.
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
+- Since 0.3.0 (2026-12-22): no new features, cloze included, until somebody from outside reports a problem. Only bug and security fixes.
 
-## 2026-12-22 — Pictures (branch `pictures`)
+## 2026-12-22 — 0.3.0: pictures (branches `pictures`, `release-0.3.0`)
 
 - New `attachments.py`; questions have an optional `files` list, texts keep `@@PLUGINFILE@@/name`. Moodle XML: read from every text, written next to the text that shows them. Canvas package: `images/` in the zip, listed in the manifest, addressed as `%24IMS-CC-FILEBASE%24/images/name` like text2qti does.
 - Moodle drops `& < > " ' : |` and others from file names, so those become `_` in the name and in the text (found by the live check, not by reading).
 - Real files: 3,361 of 3,371 questions with files are intact (the other 10 have no right answer). See [real-files.md](real-files.md).
-- Known gaps: pictures in Canvas files are not read; not tried on a live Canvas. The numbers on the web page and in README are for this version, so release it before the page is published again.
+- Known gaps: pictures in Canvas files are not read; not tried on a live Canvas.
 
 ## 2026-12-22 — 0.2.1 (branch `answer-feedback`)
 
