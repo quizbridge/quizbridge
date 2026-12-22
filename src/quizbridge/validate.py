@@ -55,6 +55,8 @@ def question_problem(q):
 
 def validate_bank(data):
     """Return a list of error messages; an empty list means the bank is valid."""
+    if isinstance(data, dict) and data.get("questions") == []:
+        return ["there are no questions"]
     errors = [
         f"{_path(e.absolute_path)}: {e.message}"
         for e in sorted(_validator().iter_errors(data), key=lambda e: list(map(str, e.absolute_path)))

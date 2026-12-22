@@ -19,6 +19,19 @@ jobs:
       - run: pytest -q
       - run: quizbridge validate examples/*.json
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test]"
+      - run: pytest -q
+      - name: A report that goes to a file
+        shell: cmd
+        run: quizbridge analyze examples/sample-bank.json examples/sample-responses.csv > report.md
+
   # What we write is read back by Moodle's own importer classes, straight from its source code.
   moodle:
     runs-on: ubuntu-latest

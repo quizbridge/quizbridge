@@ -8,6 +8,7 @@ from quizbridge.canvas_read import read_canvas_qti
 from quizbridge.gift import answer_notes, partial_credit, read_gift, write_gift
 from quizbridge.markdown import read_markdown, write_markdown
 from quizbridge.moodle_xml import read_moodle_xml, write_moodle_xml
+from quizbridge.text import decode
 from quizbridge.validate import question_problem, validate_bank
 
 READS = [".json", ".gift", ".txt", ".xml", ".md", ".zip", ".imscc", ".qti"]
@@ -62,7 +63,7 @@ def load(name, data, skipped=None):
         raise ValueError(f"cannot read {ext or 'files without an extension'}; use one of {', '.join(READS)}")
     if ext in (".zip", ".imscc"):
         return _set_aside(read_canvas_qti(data, skipped=skipped), skipped)
-    text = data.decode("utf-8-sig")  # files saved by Windows Notepad start with an invisible byte order mark
+    text = decode(data)
     fenced = re.fullmatch(r"\s*```\w*\n(.*)\n```\s*", text, re.S)  # as copied from a chatbot
     if fenced and ext in (".json", ".txt"):
         text = fenced[1]

@@ -11,10 +11,11 @@ An empty cell means the student skipped the question (scored 0, counted as omitt
 
 Item scores are 0..1 and the total is their unweighted sum, as is usual in item analysis.
 """
-import csv
 import math
 import re
 from dataclasses import dataclass, field
+
+from quizbridge.text import read_table
 
 GROUP_SHARE = 0.27  # upper and lower groups: top and bottom 27% by total score (Kelley)
 SMALL_SAMPLE = 30  # below this the Markdown report carries a warning
@@ -60,7 +61,7 @@ def score(q, cell):
     if t == "numerical":  # typed by the student: "abc" is a wrong answer, not a broken file
         return float(any(abs(v - q["answer"]) <= q.get("tolerance", 0) + 1e-12 for v in number_readings(cell)))
     try:
-        value = float(cell)
+        value = float(cell.replace(",", "."))  # 0,85 where the decimal sign is a comma
     except ValueError:
         raise ItemAnalysisError(f"{q['id']}: expected a score, got {cell!r}") from None
     if not 0 <= value <= 1:
@@ -137,11 +138,12 @@ class TestStats:
 
 
 def read_responses(path):
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        rows = list(csv.reader(f))
+    rows = read_table(path)
     if len(rows) < 2:
         raise ItemAnalysisError("responses file needs a header row and at least one student")
     header, body = rows[0], rows[1:]
+    if len(header) < 2:
+        raise ItemAnalysisError("no question columns found: the first column is the student id, then one column per question id")
     return header[1:], [(r[0], r[1:] + [""] * (len(header) - len(r))) for r in body if r]
 
 

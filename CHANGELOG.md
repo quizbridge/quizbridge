@@ -2,6 +2,17 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+Found by going through the whole program again with files as people really save them.
+
+- Fixed: `analyze` stopped with a traceback on response tables that Excel separates with `;` (its default in Turkey, Germany, France and most countries with a decimal comma) or with tabs. Scores such as `0,85` are read.
+- Fixed: on Windows, `quizbridge analyze ... > report.md` stopped with a traceback. Redirected output is UTF-8 now.
+- Fixed: one control character in a question, such as the line break that PowerPoint puts into copied text, made the written Moodle XML or Canvas file unreadable as a whole.
+- Fixed: XML files in another encoding that they name themselves, and UTF-16 files, can be read. For other files that are not UTF-8, the message says what to do.
+- Fixed: `validate` accepts every format that `convert` reads, and a pasted ``` fence.
+- Fixed: a target that cannot be written, and a table without question columns, give a message instead of a traceback. `--skip-unsupported` is suggested only when it helps.
+
 ## 0.3.0
 
 - Added: pictures and other files inside Moodle XML questions are carried over to Moodle XML, Canvas packages (`.zip`) and JSON (`files` in a question: name and base64 data). `convert` says when a format has no place for them, and when a text shows a file that the source does not contain, or a picture on the author's own disk.

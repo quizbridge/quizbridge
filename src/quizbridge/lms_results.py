@@ -3,13 +3,13 @@
 Both formats were checked against the source code of the LMS, not yet against a real export.
 Questions and choices are matched by their text; column names in other languages are fine.
 """
-import csv
 import html
 import re
 
 import markdown as md
 
 from quizbridge.item_analysis import ItemAnalysisError
+from quizbridge.text import read_table
 
 
 def _norm(text):
@@ -29,8 +29,7 @@ def _is_number(s):
 
 
 def _read_rows(path):
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        rows = [r for r in csv.reader(f) if r]
+    rows = [r for r in read_table(path) if r]
     if len(rows) < 2:
         raise ItemAnalysisError("export needs a header row and at least one student")
     return rows[0], [r + [""] * (len(rows[0]) - len(r)) for r in rows[1:]]

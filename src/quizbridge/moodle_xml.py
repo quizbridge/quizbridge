@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 
 from quizbridge.attachments import free_name, is_base64, rename, shown, with_safe_names
 from quizbridge.gift import ID_LIMIT, answer_notes, choice_id, choice_weights, keep_notes, partial_credit, slug, uneven_weights
+from quizbridge.text import xml_safe
 
 META = "quizbridge "
 TYPES = {
@@ -60,7 +61,7 @@ def write_moodle_xml(bank):
             sections.append("<![CDATA[" + el.text.replace("]]>", "]]]]><![CDATA[>") + "]]>")
             el.text = f"\ue000{len(sections) - 1}\ue001"
     xml = re.sub("\ue000(\\d+)\ue001", lambda m: sections[int(m.group(1))], ET.tostring(quiz, encoding="unicode"))
-    return f'<?xml version="1.0" encoding="UTF-8"?>\n{xml}\n'
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n{xml_safe(xml)}\n'
 
 
 def _write_question(q):

@@ -16,8 +16,8 @@ def _validate(files):
     failed = False
     for path in files:
         try:
-            errors = validate_bank(json.loads(Path(path).read_text("utf-8-sig")))
-        except (OSError, json.JSONDecodeError) as e:
+            errors = validate_bank(load(path, Path(path).read_bytes()))
+        except (OSError, ValueError) as e:
             errors = [str(e)]
         if errors:
             failed = True
@@ -26,6 +26,13 @@ def _validate(files):
         else:
             print(f"{path}: ok")
     return 1 if failed else 0
+
+
+def _skipping_helps(src):
+    try:
+        return bool(load(src, Path(src).read_bytes(), [])["questions"])
+    except ValueError:
+        return False
 
 
 def _convert(src, dst, skip_unsupported=False):
@@ -37,7 +44,7 @@ def _convert(src, dst, skip_unsupported=False):
     try:
         bank = load(src, Path(src).read_bytes(), skipped)
     except (OSError, ValueError) as e:  # the errors of all readers are ValueErrors
-        hint = " (--skip-unsupported converts the rest)" if skipped is None and isinstance(e, (GiftError, MoodleXMLError, CanvasQTIError, BrokenQuestionError)) else ""
+        hint = " (--skip-unsupported converts the rest)" if skipped is None and isinstance(e, (GiftError, MoodleXMLError, CanvasQTIError, BrokenQuestionError)) and _skipping_helps(src) else ""
         print(f"{src}: {e}{hint}", file=sys.stderr)
         return 1
     for msg in skipped or []:
@@ -49,7 +56,7 @@ def _convert(src, dst, skip_unsupported=False):
         return 1
     try:
         Path(dst).write_bytes(dump(bank, out_ext))
-    except ValueError as e:
+    except (OSError, ValueError) as e:
         print(f"{dst}: {e}", file=sys.stderr)
         return 1
     for note in losses(bank, out_ext):
@@ -111,7 +118,7 @@ def _analyze(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="quizbridge")
     sub = parser.add_subparsers(dest="command", required=True)
-    val = sub.add_parser("validate", help="check question bank JSON files against the schema")
+    val = sub.add_parser("validate", help="check question banks against the schema")
     val.add_argument("files", nargs="+")
     conv = sub.add_parser("convert", help="convert between formats, chosen by file extension (.json, .gift, .xml = Moodle XML, .md = text2qti Markdown, .zip = Canvas quiz package, .qti.xml = its quiz file alone; also reads Canvas .imscc course exports)")
     conv.add_argument("src")
@@ -131,6 +138,9 @@ def main(argv=None):
                      help="csv: our response table; canvas: Canvas Classic Quizzes Student Analysis export; "
                           "moodle: Moodle quiz Responses report (CSV download)")
     args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # Windows gives a redirected output an encoding without ✓ and many letters
+        if not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     if args.command == "validate":
         return _validate(args.files)
     if args.command == "review":
