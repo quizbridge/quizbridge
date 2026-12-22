@@ -39,3 +39,13 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  web-page:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write  # to start another workflow
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

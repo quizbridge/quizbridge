@@ -10,7 +10,7 @@ Three ways to use it:
 - **On the command line:** see below.
 - **From Python:** `from quizbridge import validate_bank, review_bank`.
 
-> Status: early development (0.2). What we write is read by the importer code of Moodle itself in CI, and what Canvas's own exporter code writes is read by us, with thousands of random questions each. Nothing has been tried on a live Moodle or Canvas site yet — see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
+> Status: early development (0.2). What we write is imported into a real Moodle for every change, and what Canvas's own exporter code writes is read by us, with random questions each. Of 26,932 questions in 292 real files from public repositories, 74.5% come through intact; [what stops the others](https://github.com/tarisoy/quizbridge/blob/main/docs/real-files.md) is mostly pictures and cloze questions. Not tried on a live Canvas yet; see [docs/PROGRESS.md](https://github.com/tarisoy/quizbridge/blob/main/docs/PROGRESS.md). Real (anonymised) files that break it are the most useful contribution. Where this is going: [ROADMAP.md](https://github.com/tarisoy/quizbridge/blob/main/ROADMAP.md).
 
 ## Quick start
 
@@ -80,12 +80,12 @@ quizbridge convert export.xml bank.json --skip-unsupported   # leave out cloze, 
 
 - **Moodle XML** stores ids, points, tags, case sensitivity and grader info natively.
 - **GIFT:** ids and tags are written as `// [id:...] [tag:...]`, which Moodle imports; points, case sensitivity and a few other fields have no syntax and go in a `// @quizbridge {...}` comment line that Moodle ignores, so a quizbridge → GIFT → quizbridge round trip loses nothing.
-- **Partial credit:** choices and answers worth only part of the credit are not treated as correct; their weight is kept in `metadata.partial_credit` and written back to GIFT and Moodle XML, as are the weights of multiple-answer questions that do not use the default (right choices share 100%, wrong ones share −100%). Markdown and Canvas have no place for such weights; `convert` says so when it happens.
+- **Partial credit:** choices and answers worth only part of the credit are not treated as correct; their weight is kept in `metadata.partial_credit` and written back to GIFT and Moodle XML, as are the weights of multiple-answer questions that do not use the default (right choices share 100%, wrong ones share −100%) and minus points in single-choice questions. Markdown and Canvas have no place for such weights; `convert` says so when it happens.
 - **Markdown** follows [text2qti](https://github.com/gpoore/text2qti) syntax; text2qti has no matching questions, so those are rejected when writing `.md`.
 - **Canvas, writing:** follows the structure text2qti generates, and Canvas's own exporter for matching questions; `.zip` adds the manifest and Canvas quiz settings (unpublished quiz, one attempt). It renders Markdown to HTML; tags, shuffling, case sensitivity and grader notes have no place in it. Not tested on a live import yet.
 - **Canvas, reading:** quiz exports, question banks and course exports of Classic Quizzes; several quizzes become one bank with the quiz title as a tag. Formula, fill-in-several-blanks, drop-down and file upload questions are not supported (`--skip-unsupported` lists them). Texts keep their HTML where they need it.
 
-`tools/check_moodle.py` writes 3,000 random questions and compares them with what Moodle's own importer classes read. `tools/check_canvas.py` goes the other way: Canvas's own exporter code writes about 1,900 questions, and we compare what we read.
+`tools/check_moodle_live.py` imports the sample bank and 500 random questions into an installed Moodle and answers each one there. `tools/check_moodle.py` writes 3,000 random questions and compares them with what Moodle's own importer classes read. `tools/check_canvas.py` goes the other way: Canvas's own exporter code writes about 1,900 questions, and we compare what we read.
 
 ### From Python
 
@@ -155,9 +155,11 @@ The report may be in any language (columns are recognised by their order, true/f
 
 ## Known limits
 
-- Nothing has been tried on a live Moodle or Canvas site, or on real result exports.
+- Nothing has been tried on a live Canvas site, or on real result exports of Canvas or Moodle.
+- Feedback that belongs to one answer of a short-answer or numerical question is dropped.
+- `*` stands for any text in a Moodle short answer, but not in Canvas; it is copied as it is.
 - Images and other files stored in Moodle or Canvas are not carried over; `convert` says how many questions use them.
-- Numerical questions with several accepted answers, cloze and drag-and-drop questions are not supported (`--skip-unsupported` converts the rest).
+- Numerical questions with several accepted answers, cloze, calculated and drag-and-drop questions are not supported. `--skip-unsupported` leaves them out, and broken questions too, names each one, and converts the rest.
 - `review` has been tried on our own examples and on the example questions in Moodle's source code, not on a large real bank; how often its findings are useful is not measured.
 - Exports of Canvas New Quizzes may differ from what we read; they were not checked.
 

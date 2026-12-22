@@ -34,6 +34,40 @@ jobs:
           git -C "$RUNNER_TEMP/moodle" sparse-checkout set --no-cone /public/question/format.php /public/question/format/ /public/lib/xmlize.php /public/lib/classes/xml_parser.php /public/lib/classes/exception/
       - run: python tools/check_moodle.py "$RUNNER_TEMP/moodle"
 
+  # What we write is imported into a real Moodle, installed for this run, and every question is answered there once.
+  moodle-live:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moodle
+          POSTGRES_PASSWORD: moodle
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U moodle" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test]"
+      - name: Install Moodle
+        run: |
+          M="$RUNNER_TEMP/moodle"
+          git clone --quiet --depth 1 --branch MOODLE_501_STABLE https://github.com/moodle/moodle "$M"
+          mkdir "$RUNNER_TEMP/moodledata"
+          cat > "$M/config.php" <<PHP
+          <?php
+          \$CFG = new stdClass();
+          \$CFG->dbtype = 'pgsql'; \$CFG->dblibrary = 'native'; \$CFG->prefix = 'mdl_';
+          \$CFG->dbhost = '127.0.0.1'; \$CFG->dbname = 'moodle'; \$CFG->dbuser = 'moodle'; \$CFG->dbpass = 'moodle';
+          \$CFG->wwwroot = 'http://localhost'; \$CFG->dataroot = '$RUNNER_TEMP/moodledata';
+          require_once(__DIR__ . '/public/lib/setup.php');
+          PHP
+          php -d xdebug.mode=off -d max_input_vars=5000 "$M/admin/cli/install_database.php" --agree-license --fullname=Test --shortname=test \
+            --adminpass="$(openssl rand -hex 12)Aa-1" | tail -1
+      - run: python tools/check_moodle_live.py "$RUNNER_TEMP/moodle"
+
   # What Canvas's own exporter code writes is read back.
   canvas:
     runs-on: ubuntu-latest

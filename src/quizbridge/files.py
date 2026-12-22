@@ -7,12 +7,34 @@ from quizbridge.canvas_read import read_canvas_qti
 from quizbridge.gift import partial_credit, read_gift, write_gift
 from quizbridge.markdown import read_markdown, write_markdown
 from quizbridge.moodle_xml import read_moodle_xml, write_moodle_xml
+from quizbridge.validate import question_problem, validate_bank
 
 READS = [".json", ".gift", ".txt", ".xml", ".md", ".zip", ".imscc", ".qti"]
 WRITERS = {
     ".json": lambda b: json.dumps(b, ensure_ascii=False, indent=2) + "\n", ".gift": write_gift,
     ".xml": write_moodle_xml, ".md": write_markdown, ".qti.xml": write_canvas_qti, ".zip": write_canvas_package}
 SKIPPING = (read_gift, read_moodle_xml, read_canvas_qti)  # readers that can leave out single questions
+
+
+class BrokenQuestionError(ValueError):
+    pass
+
+
+def _set_aside(bank, skipped):
+    """Treat a question that breaks the schema like an unsupported one, so that it does not cost the whole file."""
+    if not validate_bank(bank):
+        return bank
+    good = []
+    for q in bank["questions"]:
+        problem = question_problem(q)
+        if problem is None:
+            good.append(q)
+            continue
+        message = f"question {q.get('title', q['id'])[:80]!r}: {problem}"
+        if skipped is None:
+            raise BrokenQuestionError(message)
+        skipped.append(message)
+    return {**bank, "questions": good}
 
 
 def extension(name):
@@ -38,13 +60,13 @@ def load(name, data, skipped=None):
     if ext not in READS and ext != ".qti.xml":
         raise ValueError(f"cannot read {ext or 'files without an extension'}; use one of {', '.join(READS)}")
     if ext in (".zip", ".imscc"):
-        return read_canvas_qti(data, skipped=skipped)
+        return _set_aside(read_canvas_qti(data, skipped=skipped), skipped)
     text = data.decode("utf-8-sig")  # files saved by Windows Notepad start with an invisible byte order mark
     fenced = re.fullmatch(r"\s*```\w*\n(.*)\n```\s*", text, re.S)  # as copied from a chatbot
     if fenced and ext in (".json", ".txt"):
         text = fenced[1]
     read = _reader(ext, text)
-    return read(text, skipped=skipped) if read in SKIPPING else read(text)
+    return _set_aside(read(text, skipped=skipped), skipped) if read in SKIPPING else read(text)
 
 
 def dump(bank, ext):

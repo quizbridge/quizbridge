@@ -9,6 +9,13 @@ Working notes so any session can pick up where the last one stopped. Newest firs
 - Example questions must be original. No third-party question banks.
 - Every change is tied to a pass/fail check (tests, round-trip, real LMS import).
 
+## 2026-12-22 — Real files and a real Moodle (branch `real-files`)
+
+- 292 files from 44 public repositories: [real-files.md](real-files.md). The most frequent fault (37 files) was one broken question failing the file: `_set_aside()` in `files.py`, wording in `PROBLEMS` in `validate.py`.
+- CI job `moodle-live` installs Moodle 5.1 with PostgreSQL; `tools/moodle_live.php` imports files with `importprocess()` and answers every question in the question engine.
+- `release.yml` starts `pages.yml` on `main`: the `github-pages` environment refuses tags. Tried from a branch: the page was deployed. The first real use is the next release.
+- Known gaps: feedback of short and numerical answers is dropped silently (43 questions, 9 repositories); pictures; cloze; weights such as 33% that Moodle does not know; Canvas files with scores other than 100 (one author).
+
 ## 2026-12-22 — 0.2.0 (branch `release-0.2.0`)
 
 - The web page is online: https://tarisoy.github.io/quizbridge/ (Settings > Pages > Source: GitHub Actions is set). Tried there: a Moodle XML sample to a Canvas package, and questions written by Canvas's exporter code to Moodle XML, both pasted as text.

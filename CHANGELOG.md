@@ -2,6 +2,17 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+Found by trying [292 real files](docs/real-files.md) and by importing into a real Moodle.
+
+- Fixed: one broken question no longer costs the whole file. It is treated like an unsupported one: named, with the reason in plain words, and left out with `--skip-unsupported` and on the web page. `review` looks at the rest.
+- Fixed: minus points for a wrong choice in a single-choice question became 0 without a word.
+- Fixed: Moodle stopped the whole import when an id had more than 100 characters, when a GIFT question had the numerical answer 0, or when a numerical answer was not a number.
+- Fixed: a GIFT question that stands entirely between the `::` marks was read as having no text; a short answer listed twice made the file invalid.
+- Changed: the web page shows the text of the choices and pairs, not only the letters.
+- Changed: a release now updates the web page by itself.
+
 ## 0.2.0
 
 - Added: Canvas can be read: quiz exports (`.zip`), course exports (`.imscc`) and single QTI files. Checked in CI against Canvas's own exporter code.

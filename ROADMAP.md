@@ -20,7 +20,7 @@ Stars and downloads are not on this list.
 
 ## Next
 
-1. Real files: anonymised Moodle and Canvas exports, and an import into a live test course of each.
+1. People: teachers who try it with their own files. ([292 public files](docs/real-files.md) and a real Moodle are done; a live Canvas is not.)
 2. Images: carry them over inside Moodle XML and Canvas packages. Today they are only counted.
 3. QTI 2.1 / 3.0 (Canvas New Quizzes, Inspera, TAO and national exam systems).
 4. The web page in more languages, starting with Turkish and Spanish.
