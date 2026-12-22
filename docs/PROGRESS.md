@@ -2,7 +2,7 @@
 
 Working notes so any session can pick up where the last one stopped. Newest first.
 
-## 2026-12-22 — other languages (branch `neutral-examples`)
+## 2026-12-22 — other languages (branch `neutral-examples`), released as 0.3.1
 
 - 40 languages, all seven question types, three times 4,040 questions written to six formats and read again: the texts are the same (in Canvas files apart from the HTML around them). Real sentences from Universal Dependencies treebanks for 36 of the languages, short sentences of our own for Bengali, Filipino, Malay and Swahili; not kept here.
 - Moodle's result file in 21 translations (words from its language packs, `projectestac/moodle-langpacks`), with and without question texts and right answers: the same table as in English. Without the right answers, true/false questions in other languages are refused with a message, as before.
