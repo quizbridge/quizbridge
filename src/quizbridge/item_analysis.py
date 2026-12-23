@@ -141,10 +141,12 @@ def read_responses(path):
     rows = read_table(path)
     if len(rows) < 2:
         raise ItemAnalysisError("responses file needs a header row and at least one student")
-    header, body = rows[0], rows[1:]
+    rows = [r for r in rows if any(c.strip() for c in r)]  # spreadsheets leave rows of empty cells at the end
+    width = max((i for i, h in enumerate(rows[0], 1) if h.strip() or any(c.strip() for r in rows[1:] for c in r[i - 1:i])), default=0)
+    header, body = rows[0][:width], [r[:width] for r in rows[1:]]
     if len(header) < 2:
         raise ItemAnalysisError("no question columns found: the first column is the student id, then one column per question id")
-    return header[1:], [(r[0], r[1:] + [""] * (len(header) - len(r))) for r in body if r]
+    return header[1:], [(r[0], r[1:] + [""] * (len(header) - len(r))) for r in body]
 
 
 def analyse(bank, columns, rows):

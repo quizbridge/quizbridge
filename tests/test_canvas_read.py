@@ -100,7 +100,7 @@ def test_texts():
     assert stem("<div><p>Is a &lt; b &amp; c?</p></div>") == "Is a < b & c?"
     assert stem("<div><p>Is <strong>water</strong> wet?</p></div>") == "Is <strong>water</strong> wet?"
     assert stem("<div><p>One</p><p>Two</p></div>") == "<p>One</p><p>Two</p>"
-    assert stem('<div><p>Solve <img class="equation_image" src="/equation_images/x" data-equation-content="x^2=4" alt="LaTeX: x^2=4">.</p></div>') == "Solve $x^2=4$."
+    assert stem('<div><p>Solve <img class="equation_image" src="/equation_images/x" data-equation-content="x^2=4" alt="LaTeX: x^2=4">.</p></div>') == "Solve \\\\(x^2=4\\\\)."
 
 
 def test_what_cannot_be_read_is_reported():

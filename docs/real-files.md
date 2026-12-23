@@ -46,6 +46,13 @@ broken. The last one has its picture in another place than the question text and
 - 1,185 cloze questions have pictures too; they are left out with their type.
 - For Canvas, its own conversion tool finds a file in the package for each of the 5,110 addresses. A live Canvas was not tried.
 
+## Does Moodle show the same?
+
+The table compares what Moodle stores. On 2026-12-23 we also compared what it shows: 12,823 questions from the 207 files that are
+Moodle XML or GIFT and below 4 MB, turned into HTML by Moodle's own code before and after `convert`, for the question, the choices
+and the feedback. With 0.3.0, 256 of them (2.0%) looked different: mostly code, `_` and `*`, line breaks and formulas in texts that
+are not Markdown. Now 3 do. All three have a tag that is broken in the original (`</p` and `<pCannot`), or the tag `<h1>` as a word in the middle of a sentence.
+
 ## Into a real Moodle
 
 Everything that could be read was also imported, as Moodle XML and as GIFT, into an installed Moodle 5.1

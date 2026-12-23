@@ -2,6 +2,17 @@
 
 Working notes so any session can pick up where the last one stopped. Newest first.
 
+## 2026-12-23 — four users (branch `four-users`)
+
+Done:
+- Four roles tried the program end to end: a Moodle teacher, a Canvas user, somebody with a chatbot's quiz, a lecturer with results. 20 faults, all fixed; one test each in `tests/test_four_users.py`.
+- New `markup.py`: every text in a bank is Markdown; the module turns Moodle's other three formats and Canvas HTML into it, and Markdown into HTML.
+- Compared what Moodle shows before and after `convert` on 12,823 real questions: 256 differed with 0.3.0, 3 do now (docs/real-files.md).
+
+Known gaps:
+- Formulas between single `$` stay as they are for Moodle; `convert` says so.
+- Not tried: a live Canvas.
+
 ## 2026-12-22 — other languages (branch `neutral-examples`), released as 0.3.1
 
 - 40 languages, all seven question types, three times 4,040 questions written to six formats and read again: the texts are the same (in Canvas files apart from the HTML around them). Real sentences from Universal Dependencies treebanks for 36 of the languages, short sentences of our own for Bengali, Filipino, Malay and Swahili; not kept here.

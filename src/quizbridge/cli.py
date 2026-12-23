@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from quizbridge.canvas_qti import CanvasQTIError
-from quizbridge.files import READS, WRITERS, BrokenQuestionError, dump, extension, load, losses
+from quizbridge.files import READS, WRITERS, BrokenQuestionError, dump, extension, left_out, load, losses
 from quizbridge.gift import GiftError
 from quizbridge.item_analysis import ItemAnalysisError, analyse, read_responses, report_dict, report_markdown
 from quizbridge.lms_results import read_canvas_student_analysis, read_moodle_responses
@@ -59,7 +59,7 @@ def _convert(src, dst, skip_unsupported=False):
     except (OSError, ValueError) as e:
         print(f"{dst}: {e}", file=sys.stderr)
         return 1
-    for note in losses(bank, out_ext):
+    for note in left_out(src, Path(src).read_bytes()) + losses(bank, out_ext):
         print(f"{dst}: note: {note}", file=sys.stderr)
     print(f"{src} -> {dst}: {len(bank['questions'])} questions" + (f", {len(skipped)} skipped" if skipped else ""))
     return 0

@@ -121,14 +121,14 @@ footer { padding-bottom: 3rem; font-size: 1rem; }
 import json
 from collections import Counter
 
-from quizbridge.files import dump, load, losses
+from quizbridge.files import dump, left_out, load, losses
 from quizbridge.gift import choice_id, slug
 from quizbridge.review import plain, review_bank
 from quizbridge.validate import validate_bank
 
 NAMES = {"single_choice": "single choice", "multiple_choice": "multiple choice", "true_false": "true or false",
          "short_answer": "short answer", "numerical": "number", "matching": "matching", "essay": "essay"}
-bank = None
+bank, dropped = None, []
 
 
 def row(q):
@@ -146,16 +146,17 @@ def row(q):
 
 
 def open_file(name, data):
-    global bank
+    global bank, dropped
     bank, skipped = None, []
+    data = bytes(data.to_py())
     try:
-        found = load(name, bytes(data.to_py()), skipped)
+        found = load(name, data, skipped)
         errors = ["none of the questions could be read"] if isinstance(found, dict) and found.get("questions") == [] else validate_bank(found)
     except ValueError as e:
         errors = [str(e)]
     if errors:
         return json.dumps({"errors": errors[:10], "skipped": skipped})
-    bank = found
+    bank, dropped = found, left_out(name, data)
     # the remarks name choices by letter, so give them the letters that the page shows
     shown = {**bank, "questions": [{**q, "choices": [{**c, "id": choice_id(i)} for i, c in enumerate(q["choices"])]} if "choices" in q else q
                                    for q in bank["questions"]]}
@@ -178,7 +179,7 @@ def save(ext):
         data = dump(bank, ext)
     except ValueError as e:
         return json.dumps({"error": str(e)}), None
-    return json.dumps({"name": (slug(bank["title"]) or "quiz") + ext, "losses": losses(bank, ext)}), data
+    return json.dumps({"name": (slug(bank["title"]) or "quiz") + ext, "losses": dropped + losses(bank, ext)}), data
 </script>
 
 <script type="module">
@@ -211,9 +212,15 @@ ready.then(() => { if ($("check").hidden) say("Ready."); document.body.dataset.r
 
 async function open(name, bytes) {
   say("Reading " + name);
-  let py;
+  $("check").hidden = $("save").hidden = true;  // the questions of the last file are no longer the ones to download
+  let py, r;
   try { py = await ready; } catch { return; }  // already reported
-  const r = JSON.parse(py.globals.get("open_file")(name, bytes));
+  try {
+    r = JSON.parse(py.globals.get("open_file")(name, bytes));
+  } catch (e) {
+    console.error(e);
+    return say(name + " could not be read.", true);
+  }
   $("done").replaceChildren();
   $("check").hidden = $("save").hidden = Boolean(r.errors);
   if (r.errors) {

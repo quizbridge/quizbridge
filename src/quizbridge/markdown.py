@@ -9,14 +9,14 @@ Not supported: matching questions, question groups, text regions, file upload.
 import json
 import re
 
-from quizbridge.gift import NUMBER, choice_id
+from quizbridge.gift import NUMBER, choice_id, exact
+from quizbridge.markup import dollars
 
 META = "% @quizbridge "
 BANK_META = "% @quizbridge-bank "
 LOSSY = ["tags", "metadata", "case_sensitive", "shuffle", "distractors", "grader_info"]
 HEADER_KEYS = re.compile(r"^(quiz description|shuffle answers|show correct answers|one question at a time|"
-                         r"can't go back|cant go back|feedback is solution|solutions sample groups|"
-                         r"text title|text)\s*:", re.I)
+                         r"can't go back|cant go back|feedback is solution|solutions sample groups)\s*:", re.I)
 
 
 LINE_BREAK = re.compile("\r\n|[\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]")  # what other programs also take for the end of a line
@@ -37,7 +37,7 @@ def _num(x):
 def _lines(prefix, text):
     """First line after the marker, continuation lines indented to line up."""
     pad = " " * len(prefix)
-    first, *rest = LINE_BREAK.split(text)
+    first, *rest = LINE_BREAK.split(dollars(text))
     return [prefix + first] + [pad + r if r else "" for r in rest]
 
 
@@ -160,18 +160,20 @@ def read_markdown(text, title="Imported from Markdown"):
             blanks = 0
             continue
         blanks, indent = 0, None
-        if s.startswith("Quiz title:"):
+        if s.lower().startswith("quiz title:"):
             bank["title"] = s.split(":", 1)[1].strip()
             continue
         if s in ("GROUP", "END_GROUP") or s.startswith("pick:"):
             raise MarkdownError(f"line {lineno}: question groups are not supported")
+        if re.match(r"text( title)?\s*:", s, re.I):
+            raise MarkdownError(f"line {lineno}: texts between the questions are not supported; put it into the question it belongs to")
         if q is None and HEADER_KEYS.match(s):
             continue
-        if s.startswith("Title:"):
+        if s.lower().startswith("title:"):
             finish()
             pending.setdefault("title", s.split(":", 1)[1].strip())
             continue
-        if s.startswith("Points:"):
+        if s.lower().startswith("points:"):
             finish()
             pending["points"] = float(s.split(":", 1)[1])
             continue
@@ -265,6 +267,8 @@ def _finish(raw, number):
         q["answers"] = [item["text"][0] for _, _, item in raw["items"]]
     elif kind == "numeric":
         q["type"] = "numerical"
+        if len(raw["items"]) > 1:
+            raise MarkdownError(f"question {number}: numerical questions with several accepted answers are not supported")
         q.update(_numeric(raw["items"][0][1], number))
     else:
         q["type"] = "essay"
@@ -284,7 +288,7 @@ def _numeric(spec, number):
     m = re.fullmatch(rf"\[\s*({NUMBER})\s*,\s*({NUMBER})\s*\]", spec)
     if m:
         lo, hi = float(m.group(1)), float(m.group(2))
-        return {"answer": (lo + hi) / 2, "tolerance": (hi - lo) / 2}
+        return {"answer": exact((lo + hi) / 2), "tolerance": exact((hi - lo) / 2)}
     m = re.fullmatch(rf"({NUMBER})(?:\s*\+-\s*({NUMBER})(%?))?", spec)
     if not m:
         raise MarkdownError(f"question {number}: cannot parse numerical answer {spec!r}")

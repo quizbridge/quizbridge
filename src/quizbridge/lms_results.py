@@ -5,11 +5,25 @@ Questions and choices are matched by their text; column names in other languages
 """
 import html
 import re
-
-import markdown as md
+from functools import cache
 
 from quizbridge.item_analysis import ItemAnalysisError
+from quizbridge.markup import render
 from quizbridge.text import read_table
+
+
+def _squash(text):
+    return "".join(text.split()).casefold()
+
+
+def _untag(text):
+    return html.unescape(re.sub(r"<[^>]+>", " ", text))
+
+
+@cache
+def _shown(text):
+    """A text of the bank as an export shows it."""
+    return _untag(render(text))
 
 
 def _norm(text):
@@ -17,19 +31,36 @@ def _norm(text):
 
     Whitespace has to go because the LMS strips tags without leaving a space ("<b>a</b>?" -> "a?").
     """
-    return "".join(html.unescape(re.sub(r"<[^>]+>", " ", text)).split()).casefold()
+    return _squash(_untag(text))
+
+
+def _match(answer, options):
+    """The one option that a student's answer stands for: options are (value, text as shown).
+
+    Compared strictly first: "CO" and "Co" can both be choices. An export may keep tags or not.
+    """
+    for text in (answer, _untag(answer)):
+        for same in (lambda t: " ".join(t.split()), lambda t: "".join(t.split()), _squash):
+            found = [value for value, shown in options if same(shown) == same(text)]
+            if len(found) == 1:
+                return found[0]
+    return None
+
+
+def _points(s):
+    return float(s.replace(",", "."))
 
 
 def _is_number(s):
     try:
-        float(s)
+        _points(s)
         return True
     except ValueError:
         return False
 
 
 def _read_rows(path):
-    rows = [r for r in read_table(path) if r]
+    rows = [r for r in read_table(path) if any(c.strip() for c in r)]
     if len(rows) < 2:
         raise ItemAnalysisError("export needs a header row and at least one student")
     return rows[0], [r + [""] * (len(rows[0]) - len(r)) for r in rows[1:]]
@@ -41,18 +72,18 @@ class _Stems:
     def __init__(self, bank):
         self.by_text = {}
         for q in bank["questions"]:
-            self.by_text.setdefault(_norm(md.markdown(q["stem"])), []).append(q)
+            self.by_text.setdefault(_squash(_shown(q["stem"])), []).append(q)
 
     def find(self, text):
-        found = self.by_text.get(_norm(text), [])
+        found = self.by_text.get(_squash(text)) or self.by_text.get(_norm(text), [])
         if len(found) > 1:
             raise ItemAnalysisError(f"questions {', '.join(q['id'] for q in found)} have the same text, "
                                     "so the export cannot be matched to the bank")
         return found[0] if found else None
 
 
-def _choice_ids(q):
-    return {_norm(md.markdown(c["text"])): c["id"] for c in q["choices"]}
+def _options(q):
+    return [(c["id"], _shown(c["text"])) for c in q["choices"]]
 
 
 def _split_known(answer, known, sep):
@@ -96,7 +127,7 @@ def read_canvas_student_analysis(path, bank):
         if q is None:
             unmatched.append(h[:60])
         else:
-            pairs.append((i, q, float(header[i + 1])))
+            pairs.append((i, q, _points(header[i + 1])))
     if unmatched:
         raise ItemAnalysisError("questions in the export not found in the bank: " + "; ".join(unmatched))
     if not pairs:
@@ -122,17 +153,16 @@ def read_canvas_student_analysis(path, bank):
 def _canvas_cell(q, answer, earned, possible, sid):
     t = q["type"]
     if t in ("matching", "essay"):  # use the points Canvas awarded
-        if not earned or (not answer and float(earned) == 0):
+        if not earned or (not answer and _points(earned) == 0):
             return ""
-        return repr(max(0.0, min(1.0, float(earned) / possible))) if possible else "0"
+        return repr(max(0.0, min(1.0, _points(earned) / possible))) if possible else "0"
     if not answer:
         return ""
     if t in ("single_choice", "multiple_choice"):
-        ids = _choice_ids(q)
         parts = [answer] if t == "single_choice" else [p.replace("\\,", ",") for p in re.split(r"(?<!\\),", answer)]
-        found = [ids.get(_norm(p)) for p in parts]
+        found = [_match(p, _options(q)) for p in parts]
         if not all(found):
-            raise ItemAnalysisError(f"{q['id']} (student {sid}): answer {answer!r} matches no choice")
+            raise ItemAnalysisError(f"{q['id']} (student {sid}): answer {answer!r} matches no choice, or more than one")
         return ";".join(found)
     return answer.lower() if t == "true_false" else answer
 
@@ -230,11 +260,10 @@ def read_moodle_responses(path, bank):
 def _moodle_cell(q, answer, sid, right=None):
     t = q["type"]
     if t in ("single_choice", "multiple_choice"):
-        ids = _choice_ids(q)
-        parts = [answer] if t == "single_choice" else _split_known(answer, lambda p: _norm(p) in ids, "; ") or [answer]
-        found = [ids.get(_norm(p)) for p in parts]
+        parts = [answer] if t == "single_choice" else _split_known(answer, lambda p: _match(p, _options(q)) is not None, "; ") or [answer]
+        found = [_match(p, _options(q)) for p in parts]
         if not all(found):
-            raise ItemAnalysisError(f"{q['id']} (student {sid}): answer {answer!r} matches no choice")
+            raise ItemAnalysisError(f"{q['id']} (student {sid}): answer {answer!r} matches no choice, or more than one")
         return ";".join(found)
     if t == "true_false":
         if answer.lower() in ("true", "false"):
@@ -247,7 +276,7 @@ def _moodle_cell(q, answer, sid, right=None):
         m = re.match(r"[-+\u2212]?[\d.,]*\d(?:[eE][-+]?\d+)?", answer)  # drop a unit after the number
         return m.group(0) if m else answer
     if t == "matching":
-        key = {(_norm(md.markdown(p["prompt"])), _norm(p["match"])) for p in q["pairs"]}
+        key = {(_norm(_shown(p["prompt"])), _norm(p["match"])) for p in q["pairs"]}
         prompts = {p for p, _ in key}
         matches = {m for _, m in key} | {_norm(d) for d in q.get("distractors", [])}
 
@@ -259,4 +288,8 @@ def _moodle_cell(q, answer, sid, right=None):
         if pairs is None:
             raise ItemAnalysisError(f"{q['id']} (student {sid}): cannot read matching answer {answer!r}")
         return repr(sum(pair(p) in key for p in pairs) / len(q["pairs"]))
-    return answer  # short_answer
+    for key in q["answers"]:  # Moodle accepts anything where the key has *, and a real asterisk where it has \\*
+        pattern = ".*".join(re.escape(part.replace("\\*", "*")) for part in re.split(r"(?<!\\)\*", key))
+        if "*" in key and re.fullmatch(pattern, answer, 0 if q.get("case_sensitive") else re.I):
+            return key
+    return answer

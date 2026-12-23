@@ -5,57 +5,35 @@ instructure/canvas-lms; read only, no code copied), not yet from a real export f
 files of other systems use the same QTI 1.2 profile and are read where the question type is clear.
 
 Texts come as HTML. They stay HTML inside the Markdown fields when they need it; simple ones become
-plain text and equation images become $LaTeX$.
+plain text and equation images become \\\\(LaTeX\\\\).
 """
-import html
 import io
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from decimal import Decimal, InvalidOperation
-
-import markdown as md
 
 from quizbridge.canvas_qti import TYPES, CanvasQTIError
 from quizbridge.gift import choice_id, slug
-from quizbridge.review import plain
+from quizbridge.markup import escape, from_html
 
 KINDS = {v: k for k, v in TYPES.items()}
+MAX_UNPACKED = 300 << 20
 PROFILES = {"cc.multiple_choice.v0p1": "single_choice", "cc.multiple_response.v0p1": "multiple_choice",
             "cc.true_false.v0p1": "true_false", "cc.fib.v0p1": "short_answer", "cc.essay.v0p1": "essay"}
 
 
 # ---------------------------------------------------------------- texts
 
-def _escape(text):
-    """Plain text as Markdown; unchanged when Markdown would show it unchanged anyway."""
-    wanted = " ".join(text.split())
-    if plain(text) == wanted:
-        return text
-    careful = re.sub(r"([\\`*_\[\]])", r"\\\1", html.escape(text, quote=False))
-    careful = re.sub(r"^(\s*)([#>+-]|&gt;)", r"\1\\\2", careful, flags=re.M).replace("\\&gt;", "&gt;")
-    careful = re.sub(r"^(\s*\d+)([.)])", r"\1\\\2", careful, flags=re.M)
-    return careful if plain(careful) == wanted else f"<p>{html.escape(text, quote=False)}</p>"
-
-
 def _equation(m):
     tag = m[0]
     latex = re.search(r'data-equation-content="([^"]*)"', tag) or re.search(r'\balt="LaTeX: ([^"]*)"', tag)
-    return f"${latex[1]}$" if latex and "equation_image" in tag else tag
+    return f"\\({latex[1]}\\)" if latex and "equation_image" in tag else tag
 
 
 def _from_html(text):
-    text = re.sub(r"<img\b[^>]*>", _equation, text.strip())
-    m = re.fullmatch(r"<div>(.*)</div>", text, re.S)  # the exporter wraps every question text in one
-    if m and "<div" not in m[1]:
-        text = m[1].strip()
-    m = re.fullmatch(r"<p>(.*)</p>", text, re.S)
-    inner = m[1].strip() if m and not re.search(r"</?p\b", m[1]) else text
-    if not re.search(r"<[a-zA-Z/!]", inner):
-        return _escape(html.unescape(inner).strip())
-    if md.markdown(inner) == f"<p>{inner}</p>":
-        return inner
-    return text if re.match(r"<(p|div|h\d|ul|ol|table|pre|blockquote)\b", text) else f"<p>{text}</p>"
+    return from_html(re.sub(r"<img\b[^>]*>", _equation, text))
 
 
 def _text(el):
@@ -63,7 +41,7 @@ def _text(el):
     mat = el.find(".//{*}mattext") if el is not None else None
     if mat is None or not (mat.text or "").strip():
         return ""
-    return _from_html(mat.text) if mat.get("texttype") == "text/html" else _escape(mat.text.strip())
+    return _from_html(mat.text) if mat.get("texttype") == "text/html" else escape(mat.text.strip())
 
 
 # ---------------------------------------------------------------- one question
@@ -229,15 +207,20 @@ def _documents(data):
         except ET.ParseError as e:
             raise CanvasQTIError(f"invalid XML: {e}") from None
     roots = {}
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        for name in zf.namelist():
-            if name.lower().endswith((".xml", ".qti")):
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            texts = [i for i in zf.infolist() if i.filename.lower().endswith((".xml", ".qti"))]
+            if sum(i.file_size for i in texts) > MAX_UNPACKED:
+                raise CanvasQTIError(f"the package unpacks to more than {MAX_UNPACKED >> 20} MB of XML")
+            for info in texts:
                 try:
-                    root = ET.fromstring(zf.read(name))
+                    root = ET.fromstring(zf.read(info))
                 except ET.ParseError:
                     continue
                 if root.tag.endswith("questestinterop"):
-                    roots[name] = root
+                    roots[info.filename] = root
+    except (zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError) as e:  # damaged, or with a password
+        raise CanvasQTIError(f"the .zip file cannot be opened: {e}") from None
     # a course export holds each quiz twice: a reduced version for other systems, and the full one
     full = {m[1] for name in roots if (m := re.fullmatch(r"non_cc_assessments/(.+)\.xml\.qti", name))}
     return [root for name, root in roots.items() if name.split("/")[0] not in full]
