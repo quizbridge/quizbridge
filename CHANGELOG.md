@@ -22,6 +22,17 @@ Tried in other languages:
 - Fixed: the web page shows questions in Arabic, Hebrew, Persian and Urdu from right to left.
 - Changed: the example draft is about general knowledge.
 
+Used as a teacher, a Canvas user, somebody with a chatbot's quiz and a lecturer would, and compared with what Moodle shows for [12,823 real questions](docs/real-files.md#does-moodle-show-the-same):
+
+- Fixed: Moodle has four formats for a text, and all were read as Markdown. `__init__`, `2*3*4`, line breaks and indented code changed or disappeared. Now each format is read as Moodle shows it.
+- Fixed: formulas between `\(` and `\)` lost their backslashes on the way to Moodle and to text2qti, and equations of Canvas were dropped. `convert` says when a text has formulas between single `$`, which Moodle does not know.
+- Fixed: tables, code blocks and numbered lists reach Canvas as such, not as running text.
+- Fixed: numbers such as `1.602e-19` became 0.
+- Fixed: a chatbot's whole reply can be read, with the sentences around the JSON. Broken JSON, a formula with single backslashes and a missing mark for the right answer get a message in plain words that names the question.
+- Fixed: `convert` says when categories, hints, units, templates and feedback for partly correct answers are left out.
+- Fixed: `analyze` mixed up choices that differ only in case or spaces, did not know `*` in a Moodle key, and counted empty rows as students.
+- Fixed: one unreadable grade cost the whole Moodle XML file; damaged, encrypted and oversized packages give a message.
+
 ## 0.3.0
 
 - Added: pictures and other files inside Moodle XML questions are carried over to Moodle XML, Canvas packages (`.zip`) and JSON (`files` in a question: name and base64 data). `convert` says when a format has no place for them, and when a text shows a file that the source does not contain, or a picture on the author's own disk.

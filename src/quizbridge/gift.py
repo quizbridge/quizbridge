@@ -9,12 +9,15 @@ Ids and tags are also written as `// [id:...] [tag:...]`, which Moodle imports.
 import json
 import re
 
+from quizbridge.markup import from_moodle
+
 SPECIAL = "~=#{}:"
 META = "// @quizbridge "
 BANK_META = "// @quizbridge-bank "
 # Kept in the meta comment because GIFT has no syntax for them.
 LOSSY = ["points", "tags", "metadata", "case_sensitive", "shuffle", "grader_info"]
 FORMAT = re.compile(r"^\[(html|moodle|plain|markdown)\]")
+FORMATS = {"html": "html", "moodle": "moodle_auto_format", "plain": "plain_text", "markdown": "markdown"}
 ID_LIMIT = 100  # the size of Moodle's database column for id numbers; a longer one stops the whole import
 WEIGHT = re.compile(r"%(-?\d{1,3}(?:\.\d*)?)%")
 NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
@@ -68,9 +71,21 @@ def _split(text, sep):
     return parts
 
 
-def _text(raw):
-    """Unescape a text that may start with a [format] marker."""
-    return _unesc(FORMAT.sub("", raw.strip(), count=1)).strip()
+def _marked(raw, kind):
+    """(text without its [format] marker, format); without a marker it has the format given."""
+    m = FORMAT.match(raw.strip())
+    return (raw.strip()[m.end():], FORMATS[m[1]]) if m else (raw.strip(), kind)
+
+
+def _words(raw):
+    """Unescape a text that is compared with what students type; a [format] marker says nothing there."""
+    return _unesc(_marked(raw, "")[0]).strip()
+
+
+def _text(raw, kind):
+    """Unescape a text and turn it into Markdown."""
+    text, kind = _marked(raw, kind)
+    return from_moodle(_unesc(text), kind)
 
 
 def _find(text, sep, start=0):
@@ -83,6 +98,11 @@ def _find(text, sep, start=0):
             return i
         i += 1
     return -1
+
+
+def exact(x):
+    """9.81 - 0.05 as 9.76, not 9.760000000000002; small numbers such as 1.6e-19 stay."""
+    return float(f"{x:.12g}")
 
 
 def _num(x):
@@ -318,7 +338,8 @@ def _question(body, meta, number):
     q["type"] = None
     if title:
         q["title"] = title
-    q["stem"] = _text(stem) or name or ""  # some files have the whole question between the :: marks
+    kind = _marked(stem, FORMATS["moodle"])[1]  # answers and feedback have it too, unless they say otherwise
+    q["stem"] = _text(stem, kind) or name or ""  # some files have the whole question between the :: marks
 
     *block, general = _split(body[open_ + 1:close], "####")
     if not block:
@@ -326,10 +347,10 @@ def _question(body, meta, number):
     block = "####".join(block)
     feedback = {}
     if general.strip():
-        feedback["general"] = _text(general)
+        feedback["general"] = _text(general, kind)
     feedback.update(meta.pop("feedback", {}))
     choice_ids = meta.pop("choice_ids", None)
-    _parse_answers(q, block.strip(), feedback, number)
+    _parse_answers(q, block.strip(), feedback, number, kind)
     if choice_ids:
         for c, cid in zip(q["choices"], choice_ids):
             c["id"] = cid
@@ -359,7 +380,7 @@ def _value(s):
     return int(v) if re.fullmatch(r"[-+]?\d+", s) else v
 
 
-def _numerical(q, block, number):
+def _numerical(q, block, number, kind):
     block, *rest = _split(block, "~")
     accepted, notes = [], []
     for _, text in _tokens(block):
@@ -372,13 +393,13 @@ def _numerical(q, block, number):
         one = re.fullmatch(rf"({NUMBER})\s*(?::\s*({NUMBER}))?", spec)
         if rng:
             lo, hi = float(rng.group(1)), float(rng.group(2))
-            answer, tol = round((lo + hi) / 2, 10), round((hi - lo) / 2, 10)
+            answer, tol = exact((lo + hi) / 2), exact((hi - lo) / 2)
         elif one:
             answer, tol = _value(one.group(1)), _value(one.group(2) or "0")
         else:
             raise GiftError(f"question {number}: unsupported numerical answer {spec!r}")
         worth = float(weight.group(1)) if weight else 100.0
-        notes.append((_num(answer), worth, tol, _text("#".join(note))))
+        notes.append((_num(answer), worth, tol, _text("#".join(note), kind)))
         if worth > 0:
             accepted.append((answer, tol, worth))
     if len(accepted) != 1 or accepted[0][2] != 100:
@@ -388,11 +409,11 @@ def _numerical(q, block, number):
     if tol:
         q["tolerance"] = tol
     if rest:  # after "~": feedback for any other answer
-        notes.append(("*", 0, 0, _text("#".join(_split("~".join(rest), "#")[1:]))))
+        notes.append(("*", 0, 0, _text("#".join(_split("~".join(rest), "#")[1:]), kind)))
     keep_notes(q, notes)
 
 
-def _parse_answers(q, block, feedback, number):
+def _parse_answers(q, block, feedback, number, kind):
     if not block:
         q["type"] = "essay"
         return
@@ -403,13 +424,13 @@ def _parse_answers(q, block, feedback, number):
         q["answer"] = tf.group(1) in ("T", "TRUE")
         fbs = _split(tf.group(2), "#")[1:]
         if len(fbs) > 0 and fbs[0].strip():
-            feedback["incorrect"] = _text(fbs[0])
+            feedback["incorrect"] = _text(fbs[0], kind)
         if len(fbs) > 1 and fbs[1].strip():
-            feedback["correct"] = _text(fbs[1])
+            feedback["correct"] = _text(fbs[1], kind)
         return
 
     if block.startswith("#"):
-        _numerical(q, block[1:], number)
+        _numerical(q, block[1:], number, kind)
         return
 
     tokens = _tokens(block)
@@ -420,7 +441,7 @@ def _parse_answers(q, block, feedback, number):
             raise GiftError(f"question {number}: a matching pair has no '->'")
         q["type"] = "matching"
         pairs = [t.split("->", 1) for _, t in tokens]
-        q["pairs"] = [{"prompt": _text(a.replace("-&gt;", "->")), "match": _unesc(b).strip()} for a, b in pairs if a.strip()]
+        q["pairs"] = [{"prompt": _text(a, kind).replace("-&gt;", "->"), "match": _unesc(b).strip()} for a, b in pairs if a.strip()]
         extra = [_unesc(b).strip() for a, b in pairs if not a.strip()]
         if extra:
             q["distractors"] = extra
@@ -435,10 +456,10 @@ def _parse_answers(q, block, feedback, number):
         if w:
             text = text[w.end():]
         answer, *fb = _split(text, "#")
-        c = {"id": choice_id(i), "text": _text(answer),
+        c = {"id": choice_id(i), "text": _text(answer, kind) if is_choice else _words(answer),
              "correct": weight > 0 if is_choice and not single else weight == 100}
         if fb and "#".join(fb).strip():
-            c["feedback"] = _text("#".join(fb))
+            c["feedback"] = _text("#".join(fb), kind)
         choices.append(c)
         weights.append(weight)
 

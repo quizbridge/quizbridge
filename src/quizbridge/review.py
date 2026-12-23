@@ -8,11 +8,10 @@ mean that a question is good or that its key is right.
 The rules are a small part of published item-writing guidelines (Haladyna, Downing & Rodriguez 2002).
 Rules that depend on words know English and Turkish; the others work in any language.
 """
-import html
 import re
 from fractions import Fraction
 
-import markdown as md
+from quizbridge.markup import plain
 
 CHOICE_TYPES = ("single_choice", "multiple_choice")
 ALL_OR_NONE = re.compile(
@@ -28,12 +27,6 @@ SHORT_WORDS = re.compile("[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 LONGER = 1.5       # the right choice stands out when it is this much longer than any other ...
 LONGER_CHARS = 15  # ... and by at least this many characters
 RARE = 0.01        # a pattern over the whole bank is reported when chance alone would do it less often
-
-
-def plain(text):
-    """Text as a student reads it: no Markdown, tags, entities or extra spaces."""
-    text = re.sub(r"</?(b|strong|i|em|u|s|sub|sup|span|code|a|font)\b[^>]*>", "", md.markdown(text), flags=re.I)  # H<sub>2</sub>O
-    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text)).split())
 
 
 def _number(text):

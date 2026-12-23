@@ -19,10 +19,9 @@ import xml.etree.ElementTree as ET
 import zipfile
 from urllib.parse import quote
 
-import markdown as md
-
 from quizbridge.attachments import free_name, map_texts, rename, with_safe_names
-from quizbridge.review import plain
+from quizbridge.gift import exact
+from quizbridge.markup import plain, render
 from quizbridge.text import xml_safe
 
 NS = "http://www.imsglobal.org/xsd/ims_qtiasiv1p2"
@@ -38,10 +37,6 @@ class CanvasQTIError(ValueError):
     pass
 
 
-def _html(text):
-    return md.markdown(text)
-
-
 def _sub(parent, tag, text=None, **attrs):
     el = ET.SubElement(parent, tag, attrs)
     if text is not None:
@@ -50,7 +45,7 @@ def _sub(parent, tag, text=None, **attrs):
 
 
 def _material(parent, text):
-    _sub(_sub(parent, "material"), "mattext", _html(text), texttype="text/html")
+    _sub(_sub(parent, "material"), "mattext", render(text), texttype="text/html")
 
 
 def _meta_fields(parent, fields):
@@ -62,7 +57,7 @@ def _meta_fields(parent, fields):
 
 
 def _num(x):
-    x = round(float(x), 10)  # 9.81 - 0.05 -> 9.76, not 9.760000000000002
+    x = exact(float(x))
     return str(int(x)) if x.is_integer() else repr(x)
 
 

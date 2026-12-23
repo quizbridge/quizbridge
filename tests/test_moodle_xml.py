@@ -37,7 +37,7 @@ def test_moodle_export_file():
     cap = q["Capital-of-Australia"]
     assert cap["type"] == "single_choice"
     assert cap["title"] == "Capital of Australia"
-    assert cap["stem"] == "<p>What is the capital of <b>Australia</b>?</p>"
+    assert cap["stem"] == "What is the capital of <b>Australia</b>?"
     assert [c["correct"] for c in cap["choices"]] == [True, False, False]
     assert cap["choices"][1]["feedback"] == "Largest city, not the capital."
     assert cap["feedback"] == {"correct": "Well done."}

@@ -28,10 +28,11 @@ Answer with one JSON object only, no other text, in exactly this form:
 
 Rules: exactly one correct choice in single_choice; choices of similar length and detail;
 no "all of the above" or "none of the above"; if a question asks for the exception, write **not** in bold;
-a mix of true and false answers; do not repeat the answer in the question.
+a mix of true and false answers; do not repeat the answer in the question;
+formulas in LaTeX between \\( and \\), with every backslash doubled as JSON needs it: "\\(\\frac{1}{2}\\)".
 ````
 
-Save the answer as `quiz.json`.
+Save the answer as `quiz.json`. Sentences before and after the JSON may stay.
 
 ## 2. Check it
 

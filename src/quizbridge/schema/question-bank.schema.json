@@ -247,6 +247,9 @@
             "properties": {
               "choices": {
                 "contains": {
+                  "required": [
+                    "correct"
+                  ],
                   "properties": {
                     "correct": {
                       "const": true
@@ -289,6 +292,9 @@
             "properties": {
               "choices": {
                 "contains": {
+                  "required": [
+                    "correct"
+                  ],
                   "properties": {
                     "correct": {
                       "const": true

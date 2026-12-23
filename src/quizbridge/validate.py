@@ -1,10 +1,11 @@
 import json
+import re
 from functools import cache
 from importlib.resources import files
 
 from jsonschema import Draft202012Validator
 
-from quizbridge.attachments import is_base64
+from quizbridge.attachments import is_base64, map_texts
 
 
 @cache
@@ -44,12 +45,29 @@ PROBLEMS = {
 }
 
 
+# "\frac" in JSON is a form feed and "rac": what is left of LaTeX written with one backslash
+BROKEN_LATEX = re.compile("[\x08\x0c]|\t(?=imes|ext|heta|frac|an\\b|au\\b|o\\b|riangle|ilde)|\r(?=ho|ight|angle)|\n(?=eq\\b|abla|u\\b|otin)")
+
+
+def _in_words(error):
+    name = next((p for p in reversed(error.absolute_path) if isinstance(p, str)), "")
+    return PROBLEMS.get((name, error.validator)) or error.message[:200]
+
+
+def _which(data, path):
+    """The question an error is about, for people who do not count from zero."""
+    if len(path) < 2 or path[0] != "questions":
+        return ""
+    q = data["questions"][path[1]]
+    return f" (question {q['id']!r})" if isinstance(q, dict) and isinstance(q.get("id"), str) else ""
+
+
 def question_problem(q):
     """What is wrong with one question, in words; None if nothing is."""
     bank = {"schema_version": "0.1", "title": "-", "questions": [q]}
     for e in _validator().iter_errors(bank):
-        name = next((p for p in reversed(e.absolute_path) if isinstance(p, str)), "")
-        return PROBLEMS.get((name, e.validator)) or f"{_path(list(e.absolute_path)[2:])}: {e.message[:200]}"
+        words = _in_words(e)
+        return words if words in PROBLEMS.values() else f"{_path(list(e.absolute_path)[2:])}: {words}"
     return next((m.split(": ", 1)[1] for m in validate_bank(bank)), None)
 
 
@@ -57,8 +75,10 @@ def validate_bank(data):
     """Return a list of error messages; an empty list means the bank is valid."""
     if isinstance(data, dict) and data.get("questions") == []:
         return ["there are no questions"]
+    if isinstance(data, list):
+        return ['the file is a list; the questions belong into {"schema_version": "0.1", "title": "...", "questions": [...]}']
     errors = [
-        f"{_path(e.absolute_path)}: {e.message}"
+        f"{_path(e.absolute_path)}: {_in_words(e)}{_which(data, e.absolute_path)}"
         for e in sorted(_validator().iter_errors(data), key=lambda e: list(map(str, e.absolute_path)))
     ]
     if errors:
@@ -69,6 +89,11 @@ def validate_bank(data):
     for qid in _duplicates(q["id"] for q in questions):
         errors.append(f"questions: duplicate question id {qid!r}")
     for i, q in enumerate(questions):
+        texts = []
+        map_texts(q, texts.append)
+        if any(map(BROKEN_LATEX.search, texts)):
+            errors.append(f"questions[{i}]: a formula lost its backslashes; in JSON write two for each one, "
+                          f"as in \\\\frac (question {q['id']!r})")
         for cid in _duplicates(c["id"] for c in q.get("choices", [])):
             errors.append(f"questions[{i}].choices: duplicate choice id {cid!r}")
         for prompt in _duplicates(p["prompt"] for p in q.get("pairs", [])):

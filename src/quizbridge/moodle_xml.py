@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 
 from quizbridge.attachments import free_name, is_base64, rename, shown, with_safe_names
 from quizbridge.gift import ID_LIMIT, answer_notes, choice_id, choice_weights, keep_notes, partial_credit, slug, uneven_weights
+from quizbridge.markup import from_moodle
 from quizbridge.text import xml_safe
 
 META = "quizbridge "
@@ -177,6 +178,14 @@ def _get(el, path):
     return None if found is None else (found.text or "")
 
 
+def _shown(el, path, kind):
+    """A formatted text as Markdown. Answers and feedback without a format have that of the question."""
+    holder = el if path == "." else el.find(path)
+    if holder is None:
+        return ""
+    return from_moodle(_get(holder, "text") or "", holder.get("format") or kind)
+
+
 def _meta(el):
     for node in el:
         if node.tag is ET.Comment and node.text.strip().startswith(META):
@@ -205,10 +214,11 @@ def read_moodle_xml(text, title="Imported from Moodle XML", skipped=None):
             continue
         try:
             q = _read_question(el, n)
-        except MoodleXMLError as e:
+        except ValueError as e:  # also of float(), for an empty grade or 1,5
+            message = str(e) if isinstance(e, MoodleXMLError) else f"question {n}: a grade or weight is not a number ({e})"
             if skipped is None:
-                raise
-            skipped.append(str(e))
+                raise MoodleXMLError(message) from None
+            skipped.append(message)
             continue
         base, i = q["id"], 2
         while q["id"] in seen:
@@ -249,18 +259,20 @@ def _read_question(el, n):
     q = {"id": qid, "type": None}
     if name and name != qid:
         q["title"] = name
-    q["stem"] = (_get(el, "questiontext/text") or "").strip()
+    asked = el.find("questiontext")
+    kind = (asked.get("format") if asked is not None else None) or "html"
+    q["stem"] = _shown(el, "questiontext", kind)
     points = _get(el, "defaultgrade")
     if points is not None and float(points) != 1:
         q["points"] = _parse_num(points)
     fb = {}
-    general = _get(el, "generalfeedback/text")
-    if general and general.strip():
-        fb["general"] = general.strip()
+    general = _shown(el, "generalfeedback", kind)
+    if general:
+        fb["general"] = general
     for key, tag in (("correct", "correctfeedback"), ("incorrect", "incorrectfeedback")):
-        v = _get(el, f"{tag}/text")
-        if v and v.strip():
-            fb[key] = v.strip()
+        v = _shown(el, tag, kind)
+        if v:
+            fb[key] = v
     fb.update(meta.get("feedback", {}))
     answers = el.findall("answer")
     partial = {}  # half-right answers are not right answers; keep their weight
@@ -275,11 +287,11 @@ def _read_question(el, n):
         q["choices"] = []
         for i, a in enumerate(answers):
             fraction = float(a.get("fraction", "0"))
-            c = {"id": ids[i] if ids else choice_id(i), "text": (_get(a, "text") or "").strip(),
+            c = {"id": ids[i] if ids else choice_id(i), "text": _shown(a, ".", kind),
                  "correct": fraction >= 100 if single else fraction > 0}
-            f = _get(a, "feedback/text")
-            if f and f.strip():
-                c["feedback"] = f.strip()
+            f = _shown(a, "feedback", kind)
+            if f:
+                c["feedback"] = f
             q["choices"].append(c)
         partial = uneven_weights(q, [float(a.get("fraction", "0")) for a in answers])
     elif mtype == "truefalse":
@@ -289,9 +301,9 @@ def _read_question(el, n):
             right = float(a.get("fraction", "0")) > 0
             if right:
                 q["answer"] = value
-            f = _get(a, "feedback/text")
-            if f and f.strip():
-                fb["correct" if right else "incorrect"] = f.strip()
+            f = _shown(a, "feedback", kind)
+            if f:
+                fb["correct" if right else "incorrect"] = f
     elif mtype == "shortanswer":
         q["type"] = "short_answer"
         q["answers"] = []
@@ -326,7 +338,7 @@ def _read_question(el, n):
         q["type"] = "matching"
         q["pairs"], distractors = [], []
         for s in el.findall("subquestion"):
-            prompt = (_get(s, "text") or "").strip()
+            prompt = _shown(s, ".", kind)
             match = (_get(s, "answer/text") or "").strip()
             if prompt:
                 q["pairs"].append({"prompt": prompt, "match": match})
@@ -336,9 +348,9 @@ def _read_question(el, n):
             q["distractors"] = distractors
     elif mtype == "essay":
         q["type"] = "essay"
-        info = _get(el, "graderinfo/text")
-        if info and info.strip():
-            q["grader_info"] = info.strip()
+        info = _shown(el, "graderinfo", kind)
+        if info:
+            q["grader_info"] = info
     else:
         raise MoodleXMLError(f"question {n}: unsupported Moodle question type {mtype!r}")
 
@@ -350,17 +362,17 @@ def _read_question(el, n):
     if files:
         q["files"] = files
     if mtype in ("shortanswer", "numerical"):
-        keep_notes(q, [_note(a, mtype) for a in answers])
+        keep_notes(q, [_note(a, mtype, kind) for a in answers])
     if partial or "metadata" in meta:
         q["metadata"] = {**meta.get("metadata", {}), **q.get("metadata", {}), **({"partial_credit": partial} if partial else {})}
     return q
 
 
-def _note(a, mtype):
+def _note(a, mtype, kind):
     text, tolerance = (_get(a, "text") or "").strip(), 0
     if mtype == "numerical" and text != "*":
         try:
             text, tolerance = _num(float(text)), _parse_num(_get(a, "tolerance") or 0)
         except (ValueError, OverflowError):
             pass  # a wrong answer that is no number stays as it is
-    return text, float(a.get("fraction", "0")), tolerance, (_get(a, "feedback/text") or "").strip()
+    return text, float(a.get("fraction", "0")), tolerance, _shown(a, "feedback", kind)
