@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python tools/build_site.py site
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
